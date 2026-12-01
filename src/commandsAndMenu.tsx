@@ -35,7 +35,7 @@ import * as React from 'react';
 import { CancelledError } from './cancelledError';
 import { PreviewMainAreaWidget } from './components/diff/PreviewMainAreaWidget';
 import { DiffModel } from './components/diff/model';
-import { AUTH_ERROR_MESSAGES, requestAPI } from './git';
+import { AUTH_ERROR_MESSAGES } from './git';
 import { GitExtension, getDiffProvider } from './model';
 import { showDetails, showError } from './notifications';
 import {
@@ -1310,17 +1310,17 @@ export function addCommands(
         const props: Omit<Git.Diff.IModel, 'changed' | 'hasConflict'> = {
           challenger: {
             content: async () => {
-              return requestAPI<Git.IDiffContent>(
-                URLExt.join(repositoryPath, 'content'),
-                'POST',
-                {
-                  filename,
-                  // @ts-expect-error this is serializable
-                  reference: challengerRef
-                },
-                'git',
-                serverSettings
-              ).then(data => data.content);
+              return gitModel.backend
+                .request<Git.IDiffContent>(
+                  URLExt.join(repositoryPath, 'content'),
+                  'POST',
+                  {
+                    filename,
+                    // @ts-expect-error this is serializable
+                    reference: challengerRef
+                  }
+                )
+                .then(data => data.content);
             },
             label:
               (Git.Diff.SpecialRef[diffContext.currentRef as any] as any) ||
@@ -1331,17 +1331,17 @@ export function addCommands(
           filename,
           reference: {
             content: async () => {
-              return requestAPI<Git.IDiffContent>(
-                URLExt.join(repositoryPath, 'content'),
-                'POST',
-                {
-                  filename: previousFilePath ?? filename,
-                  // @ts-expect-error this is serializable
-                  reference: referenceRef
-                },
-                'git',
-                serverSettings
-              ).then(data => data.content);
+              return gitModel.backend
+                .request<Git.IDiffContent>(
+                  URLExt.join(repositoryPath, 'content'),
+                  'POST',
+                  {
+                    filename: previousFilePath ?? filename,
+                    // @ts-expect-error this is serializable
+                    reference: referenceRef
+                  }
+                )
+                .then(data => data.content);
             },
             label:
               (Git.Diff.SpecialRef[diffContext.previousRef as any] as any) ||
@@ -1371,18 +1371,18 @@ export function addCommands(
           // Only add base when diff-ing merge conflicts
           props.base = {
             content: async () => {
-              return requestAPI<Git.IDiffContent>(
-                URLExt.join(repositoryPath, 'content'),
-                'POST',
-                {
-                  filename,
-                  reference: {
-                    special: Git.Diff.SpecialRef[diffContext.baseRef as any]
+              return gitModel.backend
+                .request<Git.IDiffContent>(
+                  URLExt.join(repositoryPath, 'content'),
+                  'POST',
+                  {
+                    filename,
+                    reference: {
+                      special: Git.Diff.SpecialRef[diffContext.baseRef as any]
+                    }
                   }
-                },
-                'git',
-                serverSettings
-              ).then(data => data.content);
+                )
+                .then(data => data.content);
             },
             label: trans.__('Result'),
             source: diffContext.baseRef,

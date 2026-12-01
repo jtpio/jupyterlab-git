@@ -1,33 +1,28 @@
 import 'jest';
 import * as git from '../git';
+import { GitServerBackend } from '../backend';
 import plugins from '../index';
 import { version } from '../version';
-import { ISettingRegistry, SettingRegistry } from '@jupyterlab/settingregistry';
 import { JupyterLab } from '@jupyterlab/application';
 import { showErrorMessage } from '@jupyterlab/apputils';
 import { URLExt } from '@jupyterlab/coreutils';
 import { ServerConnection } from '@jupyterlab/services';
-import { Signal } from '@lumino/signaling';
 import {
   defaultMockedResponses,
   IMockedResponses,
   mockedRequestAPI
 } from './utils';
-import { IDefaultFileBrowser } from '@jupyterlab/filebrowser';
 
 jest.mock('../git');
 jest.mock('@jupyterlab/application');
 jest.mock('@jupyterlab/apputils');
-jest.mock('@jupyterlab/settingregistry');
 
-const plugin = plugins[0];
+const plugin = plugins.find(p => p.id === '@jupyterlab/git:backend')!;
 
 describe('plugin', () => {
   const mockGit = git as jest.Mocked<typeof git>;
   let app: jest.Mocked<JupyterLab>;
-  let fileBrowser: jest.Mocked<IDefaultFileBrowser>;
   let mockResponses: IMockedResponses = {};
-  let settingRegistry: jest.Mocked<ISettingRegistry>;
 
   beforeAll(() => {
     app = new JupyterLab() as jest.Mocked<JupyterLab>;
@@ -35,12 +30,6 @@ describe('plugin', () => {
     (app as any).serviceManager = {
       serverSettings: ServerConnection.makeSettings()
     };
-    fileBrowser = {
-      model: { pathChanged: new Signal(null), restored: Promise.resolve() }
-    } as unknown as jest.Mocked<IDefaultFileBrowser>;
-    settingRegistry = new SettingRegistry({
-      connector: null as any
-    }) as any;
   });
 
   beforeEach(() => {
@@ -52,6 +41,27 @@ describe('plugin', () => {
   });
 
   describe('#activate', () => {
+    it('should provide the server backend', async () => {
+      // Given
+      const endpoint = 'settings' + URLExt.objectToQueryString({ version });
+      mockResponses.responses![endpoint] = {
+        body: request => {
+          return {
+            gitVersion: '2.22.0',
+            frontendVersion: version,
+            serverVersion: version
+          };
+        }
+      };
+
+      // When
+      const backend = await plugin.activate(app, null);
+
+      // Then
+      expect(backend).toBeInstanceOf(GitServerBackend);
+      expect(showErrorMessage).not.toHaveBeenCalled();
+    });
+
     it('should fail if no git is installed', async () => {
       // Given
       const endpoint = 'settings' + URLExt.objectToQueryString({ version });
@@ -69,18 +79,10 @@ describe('plugin', () => {
       >;
 
       // When
-      const extension = await plugin.activate(
-        app,
-        null, // restorer
-        null, // editorServices
-        fileBrowser,
-        settingRegistry,
-        null, // docmanager
-        null // toolbarRegistry
-      );
+      const activation = plugin.activate(app, null);
 
       // Then
-      expect(extension).toBeNull(); // Token is null
+      await expect(activation).rejects.toThrow();
       expect(mockedErrorMessage).toHaveBeenCalledWith(
         'Failed to load the jupyterlab-git server extension',
         'git command not found - please ensure you have Git > 2 installed',
@@ -105,18 +107,10 @@ describe('plugin', () => {
       >;
 
       // When
-      const extension = await plugin.activate(
-        app,
-        null, // restorer
-        null, // editorServices
-        fileBrowser,
-        settingRegistry,
-        null, // docmanager
-        null // toolbarRegistry
-      );
+      const activation = plugin.activate(app, null);
 
       // Then
-      expect(extension).toBeNull(); // Token is null
+      await expect(activation).rejects.toThrow();
       expect(mockedErrorMessage).toHaveBeenCalledWith(
         'Failed to load the jupyterlab-git server extension',
         'git command version must be > 2; got 1.8.7.',
@@ -140,18 +134,10 @@ describe('plugin', () => {
       >;
 
       // When
-      const extension = await plugin.activate(
-        app,
-        null, // restorer
-        null, // editorServices
-        fileBrowser,
-        settingRegistry,
-        null, // docmanager
-        null // toolbarRegistry
-      );
+      const activation = plugin.activate(app, null);
 
       // Then
-      expect(extension).toBeNull(); // Token is null
+      await expect(activation).rejects.toThrow();
       expect(mockedErrorMessage).toHaveBeenCalledWith(
         'Failed to load the jupyterlab-git server extension',
         'The versions of the JupyterLab Git server frontend and backend do not match. ' +
@@ -172,18 +158,10 @@ describe('plugin', () => {
       >;
 
       // When
-      const extension = await plugin.activate(
-        app,
-        null, // restorer
-        null, // editorServices
-        fileBrowser,
-        settingRegistry,
-        null, // docmanager
-        null // toolbarRegistry
-      );
+      const activation = plugin.activate(app, null);
 
       // Then
-      expect(extension).toBeNull(); // Token is null
+      await expect(activation).rejects.toThrow();
       expect(mockedErrorMessage).toHaveBeenCalledWith(
         'Failed to load the jupyterlab-git server extension',
         'Git server extension is unavailable. Please ensure you have installed the ' +

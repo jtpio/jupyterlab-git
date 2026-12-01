@@ -1,14 +1,14 @@
 import { IChangedArgs, PathExt, URLExt } from '@jupyterlab/coreutils';
 import { IDocumentManager } from '@jupyterlab/docmanager';
 import { DocumentRegistry } from '@jupyterlab/docregistry';
-import { ServerConnection } from '@jupyterlab/services';
 import { ISettingRegistry } from '@jupyterlab/settingregistry';
 import { JSONExt, JSONObject, ReadonlyJSONObject } from '@lumino/coreutils';
 import { Poll } from '@lumino/polling';
 import { ISignal, Signal } from '@lumino/signaling';
-import { AUTH_ERROR_MESSAGES, requestAPI } from './git';
+import { GitServerBackend } from './backend';
+import { AUTH_ERROR_MESSAGES } from './git';
 import { TaskHandler } from './taskhandler';
-import { Git, IGitExtension } from './tokens';
+import { Git, IGitBackend, IGitExtension } from './tokens';
 import { decodeStage } from './utils';
 
 // Default refresh interval (in milliseconds) for polling the current Git status (NOTE: this value should be the same value as in the plugin settings schema):
@@ -62,19 +62,19 @@ export class GitExtension implements IGitExtension {
    * @param docmanager - document manager
    * @param docRegistry - document registry
    * @param settings - plugin settings
-   * @param serverSettings - optional server connection settings for API requests
+   * @param backend - backend that runs the Git operations; default is the Jupyter server extension
    * @returns extension model
    */
   constructor(
     docmanager: IDocumentManager | null = null,
     docRegistry: DocumentRegistry | null = null,
     settings?: ISettingRegistry.ISettings,
-    serverSettings?: ServerConnection.ISettings
+    backend?: IGitBackend
   ) {
     this._docmanager = docmanager;
     this._docRegistry = docRegistry;
     this._settings = settings || null;
-    this._serverSettings = serverSettings;
+    this._backend = backend ?? new GitServerBackend();
     this._taskHandler = new TaskHandler(this);
 
     // Initialize repository status
@@ -105,6 +105,13 @@ export class GitExtension implements IGitExtension {
       settings.changed.connect(this._onSettingsChange, this);
       this._onSettingsChange(settings);
     }
+  }
+
+  /**
+   * The backend that runs the Git operations.
+   */
+  get backend(): IGitBackend {
+    return this._backend;
   }
 
   /**
@@ -1011,7 +1018,7 @@ export class GitExtension implements IGitExtension {
       });
     } catch (e) {
       // If the previous request failed with a 404 error, it means hidden file cannot be accessed
-      if ((e as ServerConnection.ResponseError).response?.status === 404) {
+      if ((e as Git.GitResponseError).response?.status === 404) {
         throw new Git.HiddenFile();
       }
     }
@@ -1122,7 +1129,7 @@ export class GitExtension implements IGitExtension {
       });
     } catch (e) {
       // If the previous request failed with a 404 error, it means hidden file cannot be accessed
-      if ((e as ServerConnection.ResponseError).response?.status === 404) {
+      if ((e as Git.GitResponseError).response?.status === 404) {
         throw new Git.HiddenFile();
       }
     }
@@ -2266,27 +2273,19 @@ export class GitExtension implements IGitExtension {
   }
 
   /**
-   * Make a request to the Git API, using the stored server settings if available.
+   * Make a request to the Git API through the backend.
    *
    * @param endPoint API REST end point for the extension
    * @param method HTTP method
    * @param body JSON object to be passed as body or null
-   * @param namespace API namespace
    * @returns The response body interpreted as JSON
    */
   protected _requestAPI<T>(
     endPoint = '',
     method = 'GET',
-    body: Partial<ReadonlyJSONObject> | null = null,
-    namespace = 'git'
+    body: Partial<ReadonlyJSONObject> | null = null
   ): Promise<T> {
-    return requestAPI<T>(
-      endPoint,
-      method,
-      body,
-      namespace,
-      this._serverSettings
-    );
+    return this._backend.request<T>(endPoint, method, body);
   }
 
   /**
@@ -2502,7 +2501,7 @@ export class GitExtension implements IGitExtension {
   private __currentMarker: BranchMarker = new BranchMarker(() => {});
   private _readyPromise: Promise<void> = Promise.resolve();
   private _pendingReadyPromise = 0;
-  private _serverSettings: ServerConnection.ISettings | undefined;
+  private _backend: IGitBackend;
   private _settings: ISettingRegistry.ISettings | null;
   private _standbyCondition: () => boolean = () => false;
   private _statusPoll: Poll;

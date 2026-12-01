@@ -20,6 +20,7 @@ import { IRenderMimeRegistry } from '@jupyterlab/rendermime';
 import { ISettingRegistry } from '@jupyterlab/settingregistry';
 import { IStatusBar } from '@jupyterlab/statusbar';
 import { ITranslator, nullTranslator } from '@jupyterlab/translation';
+import { GitServerBackend } from './backend';
 import { gitCloneCommandPlugin } from './cloneCommand';
 import {
   addCommands,
@@ -32,7 +33,7 @@ import { gitIcon } from './style/icons';
 import {
   CommandIDs,
   GIT_PANEL_TOOLBAR_FACTORY,
-  Git,
+  IGitBackend,
   IGitExtension
 } from './tokens';
 import { GitWidget } from './widgets/GitWidget';
@@ -40,7 +41,8 @@ import { GitWidget } from './widgets/GitWidget';
 export { DiffModel } from './components/diff/model';
 export type { NotebookDiff } from './components/diff/NotebookDiff';
 export type { PlainTextDiff } from './components/diff/PlainTextDiff';
-export { Git, IGitExtension } from './tokens';
+export { GitServerBackend } from './backend';
+export { Git, IGitBackend, IGitExtension } from './tokens';
 
 /**
  * The default running sessions extension.
@@ -53,7 +55,8 @@ const plugin: JupyterFrontEndPlugin<IGitExtension> = {
     IEditorServices,
     IDefaultFileBrowser,
     ISettingRegistry,
-    IDocumentManager
+    IDocumentManager,
+    IGitBackend
   ],
   optional: [
     IToolbarWidgetRegistry,
@@ -68,24 +71,40 @@ const plugin: JupyterFrontEndPlugin<IGitExtension> = {
 };
 
 /**
+ * Provides the Git backend that calls the Jupyter server extension.
+ *
+ * Disable this plugin to provide another implementation of `IGitBackend`.
+ */
+const backendPlugin: JupyterFrontEndPlugin<IGitBackend> = {
+  id: '@jupyterlab/git:backend',
+  description:
+    'Provides the Git backend that calls the Jupyter server extension.',
+  optional: [ITranslator],
+  provides: IGitBackend,
+  autoStart: true,
+  activate: activateBackend
+};
+
+/**
  * Registers the nbdime-backed notebook diff provider on the git extension.
  */
 const notebookDiffPlugin: JupyterFrontEndPlugin<void> = {
   id: '@jupyterlab/git:notebook-diff',
   description:
     'Registers the nbdime-backed diff provider for Jupyter notebook files.',
-  requires: [IGitExtension, IRenderMimeRegistry],
+  requires: [IGitExtension, IRenderMimeRegistry, IGitBackend],
   autoStart: true,
   activate: (
     app: JupyterFrontEnd,
     gitExtension: IGitExtension,
-    renderMime: IRenderMimeRegistry
+    renderMime: IRenderMimeRegistry,
+    backend: IGitBackend
   ): void => {
     gitExtension.registerDiffProvider('Nbdime', ['.ipynb'], async options => {
       const { createNotebookDiff } = await import(
         './components/diff/NotebookDiff'
       );
-      return createNotebookDiff({ ...options, renderMime });
+      return createNotebookDiff({ ...options, renderMime, backend });
     });
   }
 };
@@ -145,11 +164,71 @@ const plainTextDiffPlugin: JupyterFrontEndPlugin<void> = {
  */
 export default [
   plugin,
+  backendPlugin,
   gitCloneCommandPlugin,
   notebookDiffPlugin,
   imageDiffPlugin,
   plainTextDiffPlugin
 ];
+
+/**
+ * Activate the backend plugin.
+ *
+ * @throws {Error} If the Jupyter server extension is not usable
+ */
+async function activateBackend(
+  app: JupyterFrontEnd,
+  translator: ITranslator | null
+): Promise<IGitBackend> {
+  const trans = (translator ?? nullTranslator).load('jupyterlab_git');
+  const serverSettings = app.serviceManager.serverSettings;
+  try {
+    const { frontendVersion, gitVersion, serverVersion } =
+      await getServerSettings(trans, serverSettings);
+
+    // Version validation
+    if (!gitVersion) {
+      throw new Error(
+        trans.__(
+          'git command not found - please ensure you have Git > 2 installed'
+        )
+      );
+    } else {
+      const gitVersion_ = gitVersion.split('.');
+      if (Number.parseInt(gitVersion_[0]) < 2) {
+        throw new Error(
+          trans.__('git command version must be > 2; got %1.', gitVersion)
+        );
+      }
+    }
+
+    if (frontendVersion && frontendVersion !== serverVersion) {
+      throw new Error(
+        trans.__(
+          'The versions of the JupyterLab Git server frontend and backend do not match. ' +
+            'The @jupyterlab/git frontend extension has version: %1 ' +
+            'while the python package has version %2. ' +
+            'Please install identical version of jupyterlab-git Python package and the @jupyterlab/git extension. Try running: pip install --upgrade jupyterlab-git',
+          frontendVersion,
+          serverVersion
+        )
+      );
+    }
+  } catch (error: any) {
+    // If we fall here, nothing will be loaded in the frontend.
+    console.error(
+      trans.__('Failed to load the jupyterlab-git server extension settings'),
+      error
+    );
+    showErrorMessage(
+      trans.__('Failed to load the jupyterlab-git server extension'),
+      error.message,
+      [Dialog.warnButton({ label: trans.__('Dismiss') })]
+    );
+    throw error;
+  }
+  return new GitServerBackend(serverSettings);
+}
 
 /**
  * Activate the running plugin.
@@ -166,6 +245,7 @@ async function activate(
   fileBrowser: IDefaultFileBrowser,
   settingRegistry: ISettingRegistry,
   docmanager: IDocumentManager,
+  backend: IGitBackend,
   toolbarRegistry: IToolbarWidgetRegistry | null,
   mainMenu: IMainMenu | null,
   statusBar: IStatusBar | null,
@@ -173,7 +253,6 @@ async function activate(
   translator: ITranslator | null
 ): Promise<IGitExtension> {
   let settings: ISettingRegistry.ISettings | undefined = undefined;
-  let gitServerSettings: Git.IServerSettings;
   translator = translator ?? nullTranslator;
   const trans = translator.load('jupyterlab_git');
 
@@ -216,59 +295,12 @@ async function activate(
       await settings.remove('doubleClickDiff');
     }
   }
-  const serverSettings = app.serviceManager.serverSettings;
-  try {
-    gitServerSettings = await getServerSettings(trans, serverSettings);
-    const { frontendVersion, gitVersion, serverVersion } = gitServerSettings;
-
-    // Version validation
-    if (!gitVersion) {
-      throw new Error(
-        trans.__(
-          'git command not found - please ensure you have Git > 2 installed'
-        )
-      );
-    } else {
-      const gitVersion_ = gitVersion.split('.');
-      if (Number.parseInt(gitVersion_[0]) < 2) {
-        throw new Error(
-          trans.__('git command version must be > 2; got %1.', gitVersion)
-        );
-      }
-    }
-
-    if (frontendVersion && frontendVersion !== serverVersion) {
-      throw new Error(
-        trans.__(
-          'The versions of the JupyterLab Git server frontend and backend do not match. ' +
-            'The @jupyterlab/git frontend extension has version: %1 ' +
-            'while the python package has version %2. ' +
-            'Please install identical version of jupyterlab-git Python package and the @jupyterlab/git extension. Try running: pip install --upgrade jupyterlab-git',
-          frontendVersion,
-          serverVersion
-        )
-      );
-    }
-  } catch (error: any) {
-    // If we fall here, nothing will be loaded in the frontend.
-    console.error(
-      trans.__('Failed to load the jupyterlab-git server extension settings'),
-      error
-    );
-    showErrorMessage(
-      trans.__('Failed to load the jupyterlab-git server extension'),
-      error.message,
-      [Dialog.warnButton({ label: trans.__('Dismiss') })]
-    );
-    // @ts-expect-error unable to initialize the extension token.
-    return null;
-  }
   // Create the Git model
   const gitExtension = new GitExtension(
     docmanager,
     app.docRegistry,
     settings,
-    serverSettings
+    backend
   );
 
   const onPathChanged = (
