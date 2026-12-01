@@ -20,15 +20,23 @@ module.exports = {
   automock: false,
   collectCoverageFrom: [
     'src/**/*.{ts,tsx}',
+    'packages/lite/src/**/*.ts',
     '!src/**/*.d.ts',
     '!src/**/.ipynb_checkpoints/*'
   ],
   coverageDirectory: 'coverage',
   coverageReporters: ['lcov', 'text'],
+  moduleNameMapper: {
+    ...baseConfig.moduleNameMapper,
+    '^@jupyterlab/git$': '<rootDir>/src/index.ts'
+  },
   modulePathIgnorePatterns: [
     '<rootDir>/.venv',
     '<rootDir>/build',
     '<rootDir>/jupyterlab_git',
+    '<rootDir>/packages/core',
+    '<rootDir>/packages/jupyterlab',
+    '<rootDir>/packages/lite/jupyterlab_git_lite',
     '<rootDir>/jupyter-config',
     '<rootDir>/ui-tests'
   ],

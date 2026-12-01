@@ -60,6 +60,8 @@ jobs:
         pip install build
         python -m build --outdir dist packages/core
         python -m build --outdir dist packages/jupyterlab
+        # Do not add this package to the artifacts: it replaces the server backend
+        python -m build --outdir dist-lite packages/lite
         pip uninstall -y "jupyterlab_git" "jupyterlab_git_core" jupyterlab
 
     - name: Upload extension packages

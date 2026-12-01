@@ -8,8 +8,10 @@ node_modules/
 .ipynb_checkpoints
 *.tsbuildinfo
 packages/core/jupyterlab_git_core/labextension
+packages/lite/jupyterlab_git_lite/labextension
 # Version file is handled by hatchling
 packages/core/jupyterlab_git_core/_version.py
+packages/lite/jupyterlab_git_lite/_version.py
 src/version.ts
 
 # Integration tests

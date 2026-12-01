@@ -22,7 +22,7 @@ fields = ["description"]
 package = false
 
 [tool.uv.workspace]
-members = ["packages/core", "packages/jupyterlab"]
+members = ["packages/core", "packages/jupyterlab", "packages/lite"]
 
 [tool.uv.sources]
 jupyterlab-git-core = { workspace = true }

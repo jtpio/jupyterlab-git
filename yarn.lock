@@ -2645,7 +2645,23 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@jupyterlab/git@workspace:.":
+"@jupyterlab/git-lite@workspace:packages/lite":
+  version: 0.0.0-use.local
+  resolution: "@jupyterlab/git-lite@workspace:packages/lite"
+  dependencies:
+    "@jupyter/builder": ^1.2.0
+    "@jupyterlab/application": ^4.0.6
+    "@jupyterlab/coreutils": ^6.0.6
+    "@jupyterlab/git": ">=0.55.0"
+    "@jupyterlab/services": ^7.0.6
+    "@lumino/commands": ^2.0.1
+    "@lumino/coreutils": ^2.0.0
+    rimraf: ^5.0.1
+    typescript: ~5.0.2
+  languageName: unknown
+  linkType: soft
+
+"@jupyterlab/git@>=0.55.0, @jupyterlab/git@workspace:.":
   version: 0.0.0-use.local
   resolution: "@jupyterlab/git@workspace:."
   dependencies:
