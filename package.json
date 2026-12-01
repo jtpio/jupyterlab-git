@@ -67,7 +67,6 @@
         "@jupyterlab/coreutils": "^6.0.6",
         "@jupyterlab/docregistry": "^4.0.6",
         "@jupyterlab/filebrowser": "^4.0.6",
-        "@jupyterlab/mainmenu": "^4.0.6",
         "@jupyterlab/nbformat": "^4.0.6",
         "@jupyterlab/rendermime": "^4.0.6",
         "@jupyterlab/services": "^7.0.6",

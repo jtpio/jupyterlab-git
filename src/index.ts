@@ -15,18 +15,13 @@ import { IEditorLanguageRegistry } from '@jupyterlab/codemirror';
 import { IChangedArgs } from '@jupyterlab/coreutils';
 import { IDocumentManager } from '@jupyterlab/docmanager';
 import { FileBrowserModel, IDefaultFileBrowser } from '@jupyterlab/filebrowser';
-import { IMainMenu } from '@jupyterlab/mainmenu';
 import { IRenderMimeRegistry } from '@jupyterlab/rendermime';
 import { ISettingRegistry } from '@jupyterlab/settingregistry';
 import { IStatusBar } from '@jupyterlab/statusbar';
 import { ITranslator, nullTranslator } from '@jupyterlab/translation';
 import { GitServerBackend } from './backend';
 import { gitCloneCommandPlugin } from './cloneCommand';
-import {
-  addCommands,
-  addFileBrowserContextMenu,
-  createGitMenu
-} from './commandsAndMenu';
+import { addCommands, addFileBrowserContextMenu } from './commandsAndMenu';
 import { GitExtension } from './model';
 import { getServerSettings } from './server';
 import { gitIcon } from './style/icons';
@@ -58,13 +53,7 @@ const plugin: JupyterFrontEndPlugin<IGitExtension> = {
     IDocumentManager,
     IGitBackend
   ],
-  optional: [
-    IToolbarWidgetRegistry,
-    IMainMenu,
-    IStatusBar,
-    ICommandPalette,
-    ITranslator
-  ],
+  optional: [IToolbarWidgetRegistry, IStatusBar, ICommandPalette, ITranslator],
   provides: IGitExtension,
   activate,
   autoStart: true
@@ -247,7 +236,6 @@ async function activate(
   docmanager: IDocumentManager,
   backend: IGitBackend,
   toolbarRegistry: IToolbarWidgetRegistry | null,
-  mainMenu: IMainMenu | null,
   statusBar: IStatusBar | null,
   palette: ICommandPalette | null,
   translator: ITranslator | null
@@ -388,13 +376,6 @@ async function activate(
     // Rank has been chosen somewhat arbitrarily to give priority to the running
     // sessions widget in the sidebar.
     app.shell.add(gitPlugin, 'left', { rank: 200 });
-
-    // Add a menu for the plugin
-    if (mainMenu && app.version.split('.').slice(0, 2).join('.') < '3.1') {
-      // Support JLab 3.0
-      /*mainMenu.addMenu(createGitMenu(app.commands, trans), { rank: 60 });*/
-      mainMenu.addMenu(createGitMenu(app.commands, trans));
-    }
 
     // Add the status bar widget once the application is restored: it shows
     // the branch and the running operation, which are empty until the first

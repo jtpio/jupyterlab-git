@@ -2664,7 +2664,6 @@ __metadata:
     "@jupyterlab/coreutils": ^6.0.6
     "@jupyterlab/docregistry": ^4.0.6
     "@jupyterlab/filebrowser": ^4.0.6
-    "@jupyterlab/mainmenu": ^4.0.6
     "@jupyterlab/nbformat": ^4.0.6
     "@jupyterlab/rendermime": ^4.0.6
     "@jupyterlab/services": ^7.0.6
@@ -2755,21 +2754,6 @@ __metadata:
     vscode-languageserver-protocol: "npm:^3.17.0"
     vscode-ws-jsonrpc: "npm:~1.0.2"
   checksum: 7a20f402bd2777e5ec36efe3193357ae59a8d619516ccf34bb569afe68d32df2af2c77479216826a08fd6dc16952e1430f2465e1fd9878bf092ca8773e5e2d1e
-  languageName: node
-  linkType: hard
-
-"@jupyterlab/mainmenu@npm:^4.0.6":
-  version: 4.0.6
-  resolution: "@jupyterlab/mainmenu@npm:4.0.6"
-  dependencies:
-    "@jupyterlab/apputils": "npm:^4.1.6"
-    "@jupyterlab/translation": "npm:^4.0.6"
-    "@jupyterlab/ui-components": "npm:^4.0.6"
-    "@lumino/algorithm": "npm:^2.0.1"
-    "@lumino/commands": "npm:^2.1.3"
-    "@lumino/coreutils": "npm:^2.1.2"
-    "@lumino/widgets": "npm:^2.3.0"
-  checksum: 3144f518add0b5242da63277ca94a0eae5b5d2d455ac8518aed72a86eebc240a15b76147ee54d5e3b34fc6421d25af8af8268a391fcfcdf037b3b16378dfb563
   languageName: node
   linkType: hard
 
