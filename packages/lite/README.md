@@ -29,6 +29,17 @@ Add git2cpp to the commands of the terminal, in a `cockle-config-in.json` file n
 }
 ```
 
+The Git panel does not need the terminal of the user interface. To also show this terminal, set `terminalsAvailable` in `jupyter-lite.json`:
+
+```json
+{
+  "jupyter-lite-schema-version": 0,
+  "jupyter-config-data": {
+    "terminalsAvailable": true
+  }
+}
+```
+
 Then build the site:
 
 ```bash
