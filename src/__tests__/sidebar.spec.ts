@@ -61,6 +61,19 @@ describe('GitSidebar', () => {
     );
   });
 
+  it('removes a section when its widget is disposed', () => {
+    const section = createSection('section');
+    const registration = sidebar.registerSection(section);
+    const changed = jest.fn();
+    sidebar.changed.connect(changed);
+
+    section.widget.dispose();
+
+    expect(registration.isDisposed).toBe(true);
+    expect(sidebar.sections).toHaveLength(0);
+    expect(changed).toHaveBeenCalledTimes(1);
+  });
+
   it('disposes all registrations with the registry', () => {
     const section = createSection('section');
     const registration = sidebar.registerSection(section);

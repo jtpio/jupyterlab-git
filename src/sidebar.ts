@@ -58,6 +58,7 @@ export class GitSidebar implements IGitSidebar, IDisposable {
       }
     });
     this._sections.set(section.id, { section, registration });
+    section.widget.disposed.connect(() => registration.dispose());
     this._changed.emit();
     return registration;
   }
