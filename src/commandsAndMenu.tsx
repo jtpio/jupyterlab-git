@@ -1722,6 +1722,10 @@ export function addCommands(
       const { files } = args as any as CommandArguments.IGitContextAction;
       return files.length === 1;
     },
+    isVisible: () =>
+      sidebar.sections.some(
+        section => section.id === GitSidebarSectionIDs.history
+      ),
     icon: historyIcon.bindprops({ stylesheet: 'menuItem' })
   });
 

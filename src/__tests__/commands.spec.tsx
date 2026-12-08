@@ -111,6 +111,26 @@ describe('git-commands', () => {
       panel.dispose();
     });
 
+    it('should be visible only with the history section', () => {
+      const args = { files: [file] } as any;
+      expect(commands.isVisible(ContextCommandIDs.gitFileHistory, args)).toBe(
+        false
+      );
+
+      const registration = sidebar.registerSection({
+        id: GitSidebarSectionIDs.history,
+        widget: new Widget()
+      });
+      expect(commands.isVisible(ContextCommandIDs.gitFileHistory, args)).toBe(
+        true
+      );
+
+      registration.dispose();
+      expect(commands.isVisible(ContextCommandIDs.gitFileHistory, args)).toBe(
+        false
+      );
+    });
+
     it('should show the Git panel without history section', async () => {
       await commands.execute(ContextCommandIDs.gitFileHistory, {
         files: [file]
