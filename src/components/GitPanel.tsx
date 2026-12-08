@@ -701,7 +701,7 @@ export class GitPanel extends React.Component<IGitPanelProps, IGitPanelState> {
         </div>
         <button
           className={repoButtonClass}
-          onClick={() => commands.execute('filebrowser:toggle-main')}
+          onClick={() => commands.execute('filebrowser:activate')}
         >
           {this.props.trans.__('Open the FileBrowser')}
         </button>
@@ -716,7 +716,7 @@ export class GitPanel extends React.Component<IGitPanelProps, IGitPanelState> {
             className={repoButtonClass}
             onClick={async () => {
               await commands.execute(CommandIDs.gitClone);
-              await commands.execute('filebrowser:toggle-main');
+              await commands.execute('filebrowser:activate');
             }}
           >
             {this.props.trans.__('Clone a Repository')}
