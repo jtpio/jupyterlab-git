@@ -61,7 +61,7 @@ export class GitWidget
     this.toolbar.addClass(panelToolbarClass);
     this.toolbar.addClass('jp-git-PanelToolbar');
     model.repositoryChanged.connect(this._onRepositoryChanged, this);
-    this.toolbar.setHidden(model.pathRepository === null);
+    this._onRepositoryChanged();
 
     sidebar.changed.connect(this._syncSections, this);
     this._syncSections();
@@ -163,7 +163,7 @@ export class GitWidget
       return null;
     }
     this._movedOutSections.add(section.widget);
-    section.widget.parent = null;
+    this._detachSection(section.widget);
     return section.widget;
   }
 
@@ -270,17 +270,21 @@ export class GitWidget
       }
       if (section.isVisible?.() ?? true) {
         if (widget.parent !== this.content) {
-          // Insert after the preceding Git section, to leave the sections
-          // moved in from other panels where they are.
+          // Insert at the position the section had when it was detached, or
+          // after the preceding Git section, to leave the sections moved in
+          // from other panels where they are.
+          const anchor = this._anchors.get(widget);
+          this._anchors.delete(widget);
+          const before = anchor?.parent === this.content ? anchor : previous;
           this._insertSection(
-            previous ? this.widgets.indexOf(previous) + 1 : 0,
+            before ? this.widgets.indexOf(before) + 1 : 0,
             widget
           );
           attached.push(section);
         }
         previous = widget;
       } else if (widget.parent === this.content) {
-        widget.parent = null;
+        this._detachSection(widget);
       }
     }
 
@@ -291,6 +295,17 @@ export class GitWidget
         this._sectionAdded.emit(entry);
       }
     }
+  }
+
+  /**
+   * Detach a Git section and remember the section displayed before it.
+   */
+  private _detachSection(widget: Widget): void {
+    const index = this.widgets.indexOf(widget);
+    if (index > 0) {
+      this._anchors.set(widget, this.widgets[index - 1]);
+    }
+    widget.parent = null;
   }
 
   /**
@@ -337,6 +352,7 @@ export class GitWidget
   private _submoduleMenuShownChanged = new Signal<GitWidget, boolean>(this);
   private _toolbarPromise: Promise<void> | null = null;
   private _movedOutSections = new Set<Widget>();
+  private _anchors = new WeakMap<Widget, Widget>();
   private _visibilitySignals = new Set<ISignal<any, void>>();
   private _sectionAdded = new Signal<this, ISectionEntry>(this);
 }

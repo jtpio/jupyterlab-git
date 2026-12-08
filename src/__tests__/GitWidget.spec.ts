@@ -269,6 +269,25 @@ describe('GitWidget', () => {
       ).toEqual(expected);
     });
 
+    it('reinserts a moved-out section after the section it followed', () => {
+      sidebar.registerSection(createSection('changes', 10));
+      sidebar.registerSection(createSection('history', 20));
+      sidebar.registerSection(createSection('branches', 30));
+      widget = createGitWidget();
+      const foreign = new Widget();
+      foreign.title.label = 'foreign';
+      widget.addSection(foreign);
+      widget.accordionPanel.insertWidget(1, foreign);
+      expect(labels()).toEqual(['changes', 'foreign', 'history', 'branches']);
+
+      widget.reinsertSection(widget.removeSectionById('history')!);
+      expect(labels()).toEqual(['changes', 'foreign', 'history', 'branches']);
+
+      widget.accordionPanel.insertWidget(2, foreign);
+      widget.reinsertSection(widget.removeSectionById('history')!);
+      expect(labels()).toEqual(['changes', 'history', 'foreign', 'branches']);
+    });
+
     it('hosts and releases sections moved in from other panels', () => {
       sidebar.registerSection(createSection('changes', 10));
       widget = createGitWidget();
