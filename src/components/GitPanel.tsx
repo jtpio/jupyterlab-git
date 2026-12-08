@@ -153,11 +153,6 @@ export interface IGitPanelState {
    *
    */
   stash: Git.IStash[];
-
-  /**
-   * List of submodules.
-   */
-  submodules: Git.ISubmodule[];
 }
 
 /**
@@ -178,8 +173,7 @@ export class GitPanel extends React.Component<IGitPanelProps, IGitPanelState> {
       pathRepository,
       hasDirtyFiles: hasDirtyStagedFiles,
       stash,
-      tagsList,
-      submodules: submodules
+      tagsList
     } = props.model;
 
     this.state = {
@@ -197,8 +191,7 @@ export class GitPanel extends React.Component<IGitPanelProps, IGitPanelState> {
       referenceCommit: null,
       challengerCommit: null,
       stash: stash,
-      tagsList: tagsList,
-      submodules: submodules
+      tagsList: tagsList
     };
   }
 
@@ -242,9 +235,6 @@ export class GitPanel extends React.Component<IGitPanelProps, IGitPanelState> {
       }, this);
       model.remoteChanged.connect((_, args) => {
         this.warningDialog(args!);
-      }, this);
-      model.repositoryChanged.connect(async () => {
-        await this.refreshSubmodules();
       }, this);
     }
 
@@ -354,13 +344,6 @@ export class GitPanel extends React.Component<IGitPanelProps, IGitPanelState> {
         pastCommits: pastCommits
       });
     }
-  };
-
-  refreshSubmodules = async (): Promise<void> => {
-    await this.props.model.listSubmodules();
-    this.setState({
-      submodules: this.props.model.submodules
-    });
   };
 
   /**

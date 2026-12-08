@@ -6,11 +6,12 @@ import { Signal } from '@lumino/signaling';
 import { AccordionPanel, Widget } from '@lumino/widgets';
 import 'jest';
 import { GitSidebar } from '../sidebar';
-import { IGitExtension, IGitSidebar } from '../tokens';
+import type { GitExtension } from '../model';
+import { IGitSidebar } from '../tokens';
 import { GitWidget } from '../widgets/GitWidget';
 
 describe('GitWidget', () => {
-  let model: IGitExtension;
+  let model: GitExtension;
   let settings: ISettingRegistry.ISettings;
   let sidebar: GitSidebar;
   let widget: GitWidget;
@@ -19,9 +20,10 @@ describe('GitWidget', () => {
     model = {
       pathRepository: null,
       repositoryChanged: new Signal({}),
+      listSubmodules: jest.fn().mockResolvedValue(undefined),
       refresh: jest.fn().mockResolvedValue(undefined),
       refreshStandbyCondition: () => false
-    } as unknown as IGitExtension;
+    } as unknown as GitExtension;
     settings = {
       composite: { refreshIfHidden: false }
     } as unknown as ISettingRegistry.ISettings;
@@ -309,6 +311,21 @@ describe('GitWidget', () => {
 
       foreign.dispose();
       expect(widget.sections).toHaveLength(0);
+    });
+  });
+
+  describe('submodules', () => {
+    it('lists the submodules when the repository changes', () => {
+      widget = createGitWidget();
+      expect(model.listSubmodules).not.toHaveBeenCalled();
+
+      (model as any).pathRepository = 'repo';
+      (model.repositoryChanged as any).emit({});
+      expect(model.listSubmodules).toHaveBeenCalledTimes(1);
+
+      (model as any).pathRepository = null;
+      (model.repositoryChanged as any).emit({});
+      expect(model.listSubmodules).toHaveBeenCalledTimes(1);
     });
   });
 

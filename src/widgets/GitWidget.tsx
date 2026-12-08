@@ -19,9 +19,10 @@ import { ISignal, Signal } from '@lumino/signaling';
 import { AccordionPanel, PanelLayout, Widget } from '@lumino/widgets';
 import * as React from 'react';
 import type { SubmoduleMenu as SubmoduleMenuComponent } from '../components/SubmoduleMenu';
+import type { GitExtension } from '../model';
 import { gitWidgetStyle } from '../style/GitWidgetStyle';
 import { panelToolbarClass, toolbarMenuWrapperClass } from '../style/Toolbar';
-import { IGitExtension, IGitSidebar } from '../tokens';
+import { IGitSidebar } from '../tokens';
 
 /**
  * The Git extension's main side-bar widget.
@@ -35,7 +36,7 @@ export class GitWidget
   implements IMovableSectionSource, IMovableSectionDestination
 {
   constructor(
-    model: IGitExtension,
+    model: GitExtension,
     settings: ISettingRegistry.ISettings,
     commands: CommandRegistry,
     trans: TranslationBundle,
@@ -338,11 +339,14 @@ export class GitWidget
     if (this._submoduleMenu) {
       this.toggleSubmoduleMenu();
     }
+    if (this._model.pathRepository !== null) {
+      void this._model.listSubmodules();
+    }
   }
 
   private _gitTrans: TranslationBundle;
   private _commands: CommandRegistry;
-  private _model: IGitExtension;
+  private _model: GitExtension;
   private _settings: ISettingRegistry.ISettings;
   private _sidebar: IGitSidebar;
   private _toolbarRegistry: IToolbarWidgetRegistry | null;
