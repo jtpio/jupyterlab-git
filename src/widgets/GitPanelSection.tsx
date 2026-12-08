@@ -3,7 +3,11 @@ import { PanelWithToolbar } from '@jupyterlab/ui-components';
 import { Message } from '@lumino/messaging';
 import * as React from 'react';
 import type { IGitPanelProps } from '../components/GitPanel';
-import { sectionBodyStyle, sectionStyle } from '../style/GitWidgetStyle';
+import {
+  gitWidgetStyle,
+  sectionBodyStyle,
+  sectionStyle
+} from '../style/GitWidgetStyle';
 
 /**
  * A Git sidebar section displaying one view of the Git panel.
@@ -31,13 +35,15 @@ export class GitPanelSection extends PanelWithToolbar {
   }
 
   private _onDisplayed(): void {
-    // The section may be displayed in another panel than the Git panel.
-    this._props.model.refresh().catch(error => {
-      console.error(
-        'Fail to refresh model when displaying a Git section.',
-        error
-      );
-    });
+    // The Git panel refreshes the model itself; other panels do not.
+    if (!this.node.closest(`.${gitWidgetStyle}`)) {
+      this._props.model.refresh().catch(error => {
+        console.error(
+          'Fail to refresh model when displaying a Git section.',
+          error
+        );
+      });
+    }
     if (!this._contentPromise) {
       this._contentPromise = this._createContent();
       this._contentPromise.catch(error => {
