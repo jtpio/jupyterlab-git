@@ -8,14 +8,19 @@ node_modules/
 .ipynb_checkpoints
 *.tsbuildinfo
 packages/core/jupyterlab_git_core/labextension
+packages/lite/jupyterlab_git_lite/labextension
 # Version file is handled by hatchling
 packages/core/jupyterlab_git_core/_version.py
+packages/lite/jupyterlab_git_lite/_version.py
 src/version.ts
 
 # Integration tests
 ui-tests/test-results/
 ui-tests/playwright-report/
 ui-tests/screencast-results/
+ui-tests/lite/.jupyterlite.doit.db
+ui-tests/lite/cockle-config.json
+ui-tests/lite/cockle_wasm_env/
 
 # Created by https://www.gitignore.io/api/python
 # Edit at https://www.gitignore.io/?templates=python

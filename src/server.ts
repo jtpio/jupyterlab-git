@@ -1,7 +1,6 @@
 import { URLExt } from '@jupyterlab/coreutils';
 import { ServerConnection } from '@jupyterlab/services';
-import { Git } from './tokens';
-import { requestAPI } from './git';
+import { Git, IGitBackend } from './tokens';
 import { version } from './version';
 import { TranslationBundle } from '@jupyterlab/translation';
 
@@ -9,7 +8,7 @@ import { TranslationBundle } from '@jupyterlab/translation';
  * Obtain the server settings or provide meaningful error message for the end user
  *
  * @param trans Translation bundle
- * @param serverSettings Optional server connection settings
+ * @param backend Git backend
  * @returns The server settings
  *
  * @throws {ServerConnection.ResponseError} If the response was not ok
@@ -17,17 +16,11 @@ import { TranslationBundle } from '@jupyterlab/translation';
  */
 export async function getServerSettings(
   trans: TranslationBundle,
-  serverSettings?: ServerConnection.ISettings
+  backend: IGitBackend
 ): Promise<Git.IServerSettings> {
   try {
     const endpoint = 'settings' + URLExt.objectToQueryString({ version });
-    const settings = await requestAPI<Git.IServerSettings>(
-      endpoint,
-      'GET',
-      null,
-      'git',
-      serverSettings
-    );
+    const settings = await backend.request<Git.IServerSettings>(endpoint);
     return settings;
   } catch (error) {
     if (error instanceof Git.GitResponseError) {
