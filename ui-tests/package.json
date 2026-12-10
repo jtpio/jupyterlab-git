@@ -4,9 +4,11 @@
   "description": "JupyterLab @jupyterlab/git Integration Tests",
   "private": true,
   "scripts": {
+    "build:lite": "python lite/build.py",
     "screencast": "jlpm playwright test --config playwright-screencast.config.js",
     "start": "jupyter lab --config jupyter_server_test_config.py",
     "test": "jlpm playwright test",
+    "test:lite": "jlpm playwright test --config playwright-lite.config.js",
     "test:update": "jlpm playwright test --update-snapshots"
   },
   "devDependencies": {

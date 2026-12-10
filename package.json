@@ -19,6 +19,8 @@
         "build:labextension:dev": "jupyter-builder build --development True .",
         "build:lib": "genversion --es6 --semi src/version.ts && tsc --sourceMap",
         "build:lib:prod": "genversion --es6 --semi src/version.ts && tsc",
+        "build:lite": "jlpm build:lib && jlpm workspace @jupyterlab/git-lite build",
+        "build:lite:prod": "jlpm build:lib:prod && jlpm workspace @jupyterlab/git-lite build:prod",
         "build:prod": "jlpm clean && jlpm build:lib:prod && jlpm build:labextension",
         "clean": "jlpm clean:lib",
         "clean:all": "jlpm clean:lib && jlpm clean:labextension && jlpm clean:lintcache",
@@ -56,6 +58,9 @@
     ],
     "styleModule": "style/index.js",
     "packageManager": "yarn@3.5.0",
+    "workspaces": [
+        "packages/lite"
+    ],
     "dependencies": {
         "@emotion/react": "^11.10.6",
         "@emotion/styled": "^11.10.6",
@@ -67,7 +72,6 @@
         "@jupyterlab/coreutils": "^6.0.6",
         "@jupyterlab/docregistry": "^4.0.6",
         "@jupyterlab/filebrowser": "^4.0.6",
-        "@jupyterlab/mainmenu": "^4.0.6",
         "@jupyterlab/nbformat": "^4.0.6",
         "@jupyterlab/rendermime": "^4.0.6",
         "@jupyterlab/services": "^7.0.6",

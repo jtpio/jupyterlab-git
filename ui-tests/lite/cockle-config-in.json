@@ -1,0 +1,8 @@
+{
+  "packages": {
+    "git2cpp": {}
+  },
+  "aliases": {
+    "git": "git2cpp"
+  }
+}

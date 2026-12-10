@@ -39,6 +39,25 @@ describe('IGitExtension', () => {
     model = new GitExtension(docmanager as any, docregistry as any);
   });
 
+  describe('#backend', () => {
+    it('should run the Git operations with the given backend', async () => {
+      const backend = {
+        request: jest.fn().mockResolvedValue({ code: 0, path: '' })
+      };
+      const extension = new GitExtension(null, null, undefined, backend);
+
+      await extension.showPrefix(DEFAULT_REPOSITORY_PATH);
+
+      expect(extension.backend).toBe(backend);
+      expect(backend.request).toHaveBeenCalledWith(
+        `${DEFAULT_REPOSITORY_PATH}/show_prefix`,
+        'POST',
+        null
+      );
+      expect(mockGit.requestAPI).not.toHaveBeenCalled();
+    });
+  });
+
   describe('#pathRepository', () => {
     it('should be null if not in a git repository', async () => {
       const path = DEFAULT_REPOSITORY_PATH;

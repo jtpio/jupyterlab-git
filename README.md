@@ -60,6 +60,22 @@ pip install --upgrade fps-jupyterlab-git
 
 In this mode, `jupyter_server` and Tornado are not required.
 
+### Without server (JupyterLite)
+
+To use jupyterlab-git in [JupyterLite](https://jupyterlite.readthedocs.io), install the `jupyterlab-git-lite` package. This package provides a backend that runs Git in the browser with [git2cpp](https://github.com/QuantStack/git2cpp). See the [README](./packages/lite/README.md) of the package for the instructions and the limitations.
+
+### Custom backend
+
+The frontend extension gets its Git backend from the `IGitBackend` token of `@jupyterlab/git`. The `@jupyterlab/git:backend` plugin provides the default backend, which calls the REST API of the server extension. To use another backend, provide the token from your own extension, and disable the default plugin in the `package.json` of your extension:
+
+```json
+"jupyterlab": {
+  "disabledExtensions": ["@jupyterlab/git:backend"]
+}
+```
+
+The backend receives the endpoints and the payloads of the REST API, and returns its results. The `IGitBackend` interface is experimental.
+
 ## Uninstall
 
 ### With jupyter-server backend (standard)

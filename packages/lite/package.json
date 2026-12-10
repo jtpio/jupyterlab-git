@@ -1,0 +1,70 @@
+{
+    "name": "@jupyterlab/git-lite",
+    "version": "0.55.0",
+    "private": true,
+    "description": "A Git backend for the JupyterLab Git extension that runs Git in the browser",
+    "keywords": [
+        "Jupyter",
+        "JupyterLab",
+        "JupyterLite",
+        "jupyterlab-extension",
+        "Git"
+    ],
+    "author": "Jupyter Development Team",
+    "license": "BSD-3-Clause",
+    "homepage": "https://github.com/jupyterlab/jupyterlab-git",
+    "repository": {
+        "type": "git",
+        "url": "https://github.com/jupyterlab/jupyterlab-git.git"
+    },
+    "bugs": {
+        "url": "https://github.com/jupyterlab/jupyterlab-git/issues"
+    },
+    "main": "lib/index.js",
+    "types": "lib/index.d.ts",
+    "files": [
+        "lib/**/*.{d.ts,js,js.map}"
+    ],
+    "scripts": {
+        "build": "jlpm build:lib && jlpm build:labextension:dev",
+        "build:labextension": "jupyter-builder build .",
+        "build:labextension:dev": "jupyter-builder build --development True .",
+        "build:lib": "tsc --sourceMap",
+        "build:lib:prod": "tsc",
+        "build:prod": "jlpm clean && jlpm build:lib:prod && jlpm build:labextension",
+        "clean": "rimraf lib tsconfig.tsbuildinfo"
+    },
+    "dependencies": {
+        "@jupyterlab/application": "^4.0.6",
+        "@jupyterlab/coreutils": "^6.0.6",
+        "@jupyterlab/git": ">=0.55.0",
+        "@jupyterlab/services": "^7.0.6",
+        "@jupyterlite/terminal": "^1.8.0",
+        "@lumino/coreutils": "^2.0.0"
+    },
+    "devDependencies": {
+        "@jupyter/builder": "^1.2.0",
+        "rimraf": "^5.0.1",
+        "typescript": "~5.0.2"
+    },
+    "jupyterlab": {
+        "extension": true,
+        "outputDir": "jupyterlab_git_lite/labextension",
+        "disabledExtensions": [
+            "@jupyterlab/git:backend",
+            "@jupyterlab/git:image-diff",
+            "@jupyterlab/git:notebook-diff",
+            "nbdime-jupyterlab:plugin"
+        ],
+        "sharedPackages": {
+            "@jupyterlab/git": {
+                "bundled": false,
+                "singleton": true
+            },
+            "@jupyterlite/terminal": {
+                "bundled": false,
+                "singleton": true
+            }
+        }
+    }
+}

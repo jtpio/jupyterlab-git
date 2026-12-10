@@ -27,7 +27,6 @@ import {
   saveIcon
 } from '@jupyterlab/ui-components';
 import { ArrayExt, find } from '@lumino/algorithm';
-import { CommandRegistry } from '@lumino/commands';
 import { PromiseDelegate } from '@lumino/coreutils';
 import { Message } from '@lumino/messaging';
 import { ContextMenu, DockPanel, Menu, Panel, Widget } from '@lumino/widgets';
@@ -35,7 +34,7 @@ import * as React from 'react';
 import { CancelledError } from './cancelledError';
 import { PreviewMainAreaWidget } from './components/diff/PreviewMainAreaWidget';
 import { DiffModel } from './components/diff/model';
-import { AUTH_ERROR_MESSAGES, requestAPI } from './git';
+import { AUTH_ERROR_MESSAGES } from './git';
 import { GitExtension, getDiffProvider } from './model';
 import { showDetails, showError } from './notifications';
 import {
@@ -243,7 +242,7 @@ export function addCommands(
 
   /** Open URL externally */
   commands.addCommand(CommandIDs.gitOpenUrl, {
-    // `text` is already translated by the caller (see RESOURCES in createGitMenu)
+    // `text` comes from the menu of the settings schema.
     label: args => args['text'] as string,
     execute: args => {
       const url = args['url'] as string;
@@ -1310,17 +1309,17 @@ export function addCommands(
         const props: Omit<Git.Diff.IModel, 'changed' | 'hasConflict'> = {
           challenger: {
             content: async () => {
-              return requestAPI<Git.IDiffContent>(
-                URLExt.join(repositoryPath, 'content'),
-                'POST',
-                {
-                  filename,
-                  // @ts-expect-error this is serializable
-                  reference: challengerRef
-                },
-                'git',
-                serverSettings
-              ).then(data => data.content);
+              return gitModel.backend
+                .request<Git.IDiffContent>(
+                  URLExt.join(repositoryPath, 'content'),
+                  'POST',
+                  {
+                    filename,
+                    // @ts-expect-error this is serializable
+                    reference: challengerRef
+                  }
+                )
+                .then(data => data.content);
             },
             label:
               (Git.Diff.SpecialRef[diffContext.currentRef as any] as any) ||
@@ -1331,17 +1330,17 @@ export function addCommands(
           filename,
           reference: {
             content: async () => {
-              return requestAPI<Git.IDiffContent>(
-                URLExt.join(repositoryPath, 'content'),
-                'POST',
-                {
-                  filename: previousFilePath ?? filename,
-                  // @ts-expect-error this is serializable
-                  reference: referenceRef
-                },
-                'git',
-                serverSettings
-              ).then(data => data.content);
+              return gitModel.backend
+                .request<Git.IDiffContent>(
+                  URLExt.join(repositoryPath, 'content'),
+                  'POST',
+                  {
+                    filename: previousFilePath ?? filename,
+                    // @ts-expect-error this is serializable
+                    reference: referenceRef
+                  }
+                )
+                .then(data => data.content);
             },
             label:
               (Git.Diff.SpecialRef[diffContext.previousRef as any] as any) ||
@@ -1371,18 +1370,18 @@ export function addCommands(
           // Only add base when diff-ing merge conflicts
           props.base = {
             content: async () => {
-              return requestAPI<Git.IDiffContent>(
-                URLExt.join(repositoryPath, 'content'),
-                'POST',
-                {
-                  filename,
-                  reference: {
-                    special: Git.Diff.SpecialRef[diffContext.baseRef as any]
+              return gitModel.backend
+                .request<Git.IDiffContent>(
+                  URLExt.join(repositoryPath, 'content'),
+                  'POST',
+                  {
+                    filename,
+                    reference: {
+                      special: Git.Diff.SpecialRef[diffContext.baseRef as any]
+                    }
                   }
-                },
-                'git',
-                serverSettings
-              ).then(data => data.content);
+                )
+                .then(data => data.content);
             },
             label: trans.__('Result'),
             source: diffContext.baseRef,
@@ -1824,74 +1823,6 @@ export function addCommands(
     },
     icon: tagIcon.bindprops({ stylesheet: 'menuItem' })
   });
-}
-
-/**
- * Adds commands and menu items.
- *
- * @param commands - Jupyter App commands registry
- *  @param trans - language translator
- * @returns menu
- */
-export function createGitMenu(
-  commands: CommandRegistry,
-  trans: TranslationBundle
-): Menu {
-  const RESOURCES = [
-    {
-      text: trans.__('Set Up Remotes'),
-      url: 'https://www.atlassian.com/git/tutorials/setting-up-a-repository'
-    },
-    {
-      text: trans.__('Git Documentation'),
-      url: 'https://git-scm.com/doc'
-    }
-  ];
-
-  const menu = new Menu({ commands });
-  menu.title.label = trans.__('Git');
-  [
-    CommandIDs.gitInit,
-    CommandIDs.gitClone,
-    CommandIDs.gitMerge,
-    CommandIDs.gitPush,
-    CommandIDs.gitPull,
-    CommandIDs.gitResetToRemote,
-    CommandIDs.gitManageRemote,
-    CommandIDs.gitTerminalCommand,
-    CommandIDs.gitStash
-  ].forEach(command => {
-    menu.addItem({ command });
-    if (command === CommandIDs.gitPush) {
-      menu.addItem({ command, args: { advanced: true } });
-    }
-    if (command === CommandIDs.gitPull) {
-      menu.addItem({ command, args: { force: true } });
-    }
-  });
-
-  menu.addItem({ type: 'separator' });
-
-  menu.addItem({ command: CommandIDs.gitToggleSimpleStaging });
-
-  menu.addItem({ type: 'separator' });
-
-  menu.addItem({ command: CommandIDs.gitOpenGitignore });
-
-  menu.addItem({ type: 'separator' });
-
-  const tutorial = new Menu({ commands });
-  tutorial.title.label = trans.__(' Help ');
-  RESOURCES.map(args => {
-    tutorial.addItem({
-      args,
-      command: CommandIDs.gitOpenUrl
-    });
-  });
-
-  menu.addItem({ type: 'submenu', submenu: tutorial });
-
-  return menu;
 }
 
 export function addMenuItems(

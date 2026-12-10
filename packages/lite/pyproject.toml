@@ -1,0 +1,70 @@
+[build-system]
+requires = ["hatchling>=1.5.0", "hatch-nodejs-version>=0.3.2", "jupyter-builder>=1.2.0,<2"]
+build-backend = "hatchling.build"
+
+[project]
+name = "jupyterlab-git-lite"
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.11"
+classifiers = [
+    "Framework :: Jupyter",
+    "Framework :: Jupyter :: JupyterLab",
+    "Framework :: Jupyter :: JupyterLab :: 4",
+    "Framework :: Jupyter :: JupyterLab :: Extensions",
+    "Framework :: Jupyter :: JupyterLab :: Extensions :: Prebuilt",
+    "License :: OSI Approved :: BSD License",
+    "Programming Language :: Python",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+]
+dependencies = [
+    "jupyterlab-git-core[nbdime]>=0.55.0",
+    "jupyterlite-terminal>=1.8.0",
+]
+
+dynamic = ["version", "description", "authors", "urls", "keywords"]
+
+[tool.hatch.version]
+source = "nodejs"
+path = "package.json"
+
+[tool.hatch.metadata.hooks.nodejs]
+fields = ["description", "authors", "urls"]
+path = "package.json"
+
+[tool.hatch.build.targets.sdist]
+artifacts = ["jupyterlab_git_lite/labextension"]
+
+[tool.hatch.build.targets.wheel.shared-data]
+"jupyterlab_git_lite/labextension" = "share/jupyter/labextensions/@jupyterlab/git-lite"
+"install.json" = "share/jupyter/labextensions/@jupyterlab/git-lite/install.json"
+
+[tool.hatch.build.hooks.version]
+path = "jupyterlab_git_lite/_version.py"
+
+[tool.hatch.build.hooks.jupyter-builder]
+dependencies = ["hatch-jupyter-builder>=0.5"]
+build-function = "hatch_jupyter_builder.npm_builder"
+ensured-targets = [
+    "jupyterlab_git_lite/labextension/package.json",
+]
+skip-if-exists = ["jupyterlab_git_lite/labextension/package.json"]
+
+[tool.hatch.build.hooks.jupyter-builder.build-kwargs]
+build_cmd = "build:lite:prod"
+npm = ["jlpm"]
+path = "../../"
+
+[tool.hatch.build.hooks.jupyter-builder.editable-build-kwargs]
+build_cmd = "build:lite"
+npm = ["jlpm"]
+source_dir = "src"
+build_dir = "jupyterlab_git_lite/labextension"
+path = "../../"
+
+[tool.check-wheel-contents]
+ignore = ["W002"]

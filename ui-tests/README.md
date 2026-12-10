@@ -56,6 +56,43 @@ will be opened in your browser at the end of the tests execution; see
 [Playwright documentation](https://playwright.dev/docs/test-reporters#html-reporter)
 for configuring that behavior.
 
+## Run the JupyterLite tests
+
+The tests in [lite/tests](./lite/tests) use the `@jupyterlab/git-lite` backend:
+Git runs in the browser with [git2cpp](https://github.com/QuantStack/git2cpp), in the
+JupyterLite terminal. The JupyterLite site is defined in the [lite](./lite) folder, and
+the Playwright configuration in [playwright-lite.config.js](./playwright-lite.config.js).
+
+> All commands are assumed to be executed from the root directory
+
+1. Compile and install the extension and the JupyterLite backend. Use a separate
+   environment: the JupyterLite backend replaces the server backend, so the Git panel of
+   JupyterLab with a server does not work in this environment.
+
+```sh
+jlpm install
+jlpm build:prod
+pip install -e packages/core -e packages/lite
+```
+
+2. Build the JupyterLite site. This needs [micromamba](https://mamba.readthedocs.io/en/latest/installation/micromamba-installation.html)
+   to download the WebAssembly packages:
+
+```sh
+cd ./ui-tests
+jlpm install
+jlpm build:lite
+```
+
+3. Execute the tests:
+
+```sh
+jlpm test:lite
+```
+
+Playwright serves the site with [lite/serve.py](./lite/serve.py), which adds the
+cross-origin isolation headers that the JupyterLite terminal recommends.
+
 ## Update the tests snapshots
 
 > All commands are assumed to be executed from the root directory

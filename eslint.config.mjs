@@ -16,7 +16,10 @@ export default tseslint.config(
       'tests',
       '**/__tests__',
       'ui-tests',
-      'packages',
+      'packages/core',
+      'packages/jupyterlab',
+      '**/lib',
+      '**/labextension',
       'testutils'
     ]
   },
@@ -59,7 +62,7 @@ export default tseslint.config(
     ],
     languageOptions: {
       parserOptions: {
-        project: 'tsconfig.json',
+        project: ['tsconfig.json', 'packages/lite/tsconfig.json'],
         tsconfigRootDir: import.meta.dirname,
         sourceType: 'module'
       }

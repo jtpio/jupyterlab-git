@@ -1,5 +1,6 @@
 import 'jest';
 import * as git from '../git';
+import { GitServerBackend } from '../backend';
 import plugins from '../index';
 import { version } from '../version';
 import { ISettingRegistry, SettingRegistry } from '@jupyterlab/settingregistry';
@@ -28,6 +29,7 @@ describe('plugin', () => {
   let fileBrowser: jest.Mocked<IDefaultFileBrowser>;
   let mockResponses: IMockedResponses = {};
   let settingRegistry: jest.Mocked<ISettingRegistry>;
+  let backend: GitServerBackend;
 
   beforeAll(() => {
     app = new JupyterLab() as jest.Mocked<JupyterLab>;
@@ -41,6 +43,7 @@ describe('plugin', () => {
     settingRegistry = new SettingRegistry({
       connector: null as any
     }) as any;
+    backend = new GitServerBackend(app.serviceManager.serverSettings);
   });
 
   beforeEach(() => {
@@ -76,6 +79,7 @@ describe('plugin', () => {
         fileBrowser,
         settingRegistry,
         null, // docmanager
+        backend,
         null // toolbarRegistry
       );
 
@@ -112,6 +116,7 @@ describe('plugin', () => {
         fileBrowser,
         settingRegistry,
         null, // docmanager
+        backend,
         null // toolbarRegistry
       );
 
@@ -147,6 +152,7 @@ describe('plugin', () => {
         fileBrowser,
         settingRegistry,
         null, // docmanager
+        backend,
         null // toolbarRegistry
       );
 
@@ -179,6 +185,7 @@ describe('plugin', () => {
         fileBrowser,
         settingRegistry,
         null, // docmanager
+        backend,
         null // toolbarRegistry
       );
 

@@ -1,0 +1,12 @@
+{
+  "extends": "../../tsconfig",
+  "compilerOptions": {
+    "baseUrl": ".",
+    "outDir": "lib",
+    "paths": {
+      "@jupyterlab/git": ["../../lib/index"]
+    },
+    "rootDir": "src"
+  },
+  "include": ["src/**/*"]
+}

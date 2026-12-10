@@ -12,6 +12,40 @@ export const EXTENSION_ID = 'jupyter.extensions.git_plugin';
 
 export const IGitExtension = new Token<IGitExtension>(EXTENSION_ID);
 
+/**
+ * The token of the backend that runs the Git operations.
+ */
+export const IGitBackend = new Token<IGitBackend>(
+  '@jupyterlab/git:IGitBackend',
+  'The backend that runs the Git operations.'
+);
+
+/**
+ * Backend that runs the Git operations.
+ *
+ * The endpoints, their payloads and their results are those of the REST API
+ * of the Jupyter server extension. This interface is experimental.
+ */
+export interface IGitBackend {
+  /**
+   * Call an endpoint of the Git API.
+   *
+   * @param endPoint API endpoint, for example `<repository path>/status`
+   * @param method HTTP method; default 'GET'
+   * @param body JSON object to be passed as body or null; default null
+   * @returns The result of the endpoint
+   *
+   * @throws {Git.GitResponseError} If the Git operation fails; the status 404
+   * tells that a file is hidden
+   * @throws {ServerConnection.NetworkError} If the request cannot be made
+   */
+  request<T>(
+    endPoint: string,
+    method?: string,
+    body?: Partial<ReadonlyJSONObject> | null
+  ): Promise<T>;
+}
+
 /** Interface for extension class */
 export interface IGitExtension extends IDisposable {
   /**

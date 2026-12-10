@@ -6,7 +6,6 @@
 import { INotebookContent } from '@jupyterlab/nbformat';
 import { IRenderMimeRegistry } from '@jupyterlab/rendermime';
 import { Contents } from '@jupyterlab/services';
-import type { ServerConnection } from '@jupyterlab/services';
 import { nullTranslator, TranslationBundle } from '@jupyterlab/translation';
 import { PromiseDelegate } from '@lumino/coreutils';
 import { Message } from '@lumino/messaging';
@@ -22,8 +21,8 @@ import { IMergeDecision } from 'nbdime/lib/merge/decisions';
 import { NotebookMergeModel } from 'nbdime/lib/merge/model';
 import { CELLMERGE_CLASS, NotebookMergeWidget } from 'nbdime/lib/merge/widget';
 import { UNCHANGED_MERGE_CLASS } from 'nbdime/lib/merge/widget/common';
-import { requestAPI } from '../../git';
-import { Git } from '../../tokens';
+import { GitServerBackend } from '../../backend';
+import { Git, IGitBackend } from '../../tokens';
 
 /**
  * Class of the outermost widget, the draggable tab
@@ -78,13 +77,14 @@ export const createNotebookDiff = async ({
   renderMime,
   toolbar,
   translator,
-  serverSettings
+  backend
 }: Git.Diff.IFactoryOptions & {
   renderMime: IRenderMimeRegistry;
+  backend?: IGitBackend;
 }): Promise<NotebookDiff> => {
   // Create the notebook diff view
   const trans = (translator ?? nullTranslator).load('jupyterlab_git');
-  const diffWidget = new NotebookDiff(model, renderMime, trans, serverSettings);
+  const diffWidget = new NotebookDiff(model, renderMime, trans, backend);
   diffWidget.addClass('jp-git-diff-root');
 
   await diffWidget.ready;
@@ -128,7 +128,7 @@ export class NotebookDiff extends Panel implements Git.Diff.IDiffWidget {
     model: Git.Diff.IModel,
     renderMime: IRenderMimeRegistry,
     translator?: TranslationBundle,
-    serverSettings?: ServerConnection.ISettings
+    backend?: IGitBackend
   ) {
     super();
     const getReady = new PromiseDelegate<void>();
@@ -136,7 +136,7 @@ export class NotebookDiff extends Panel implements Git.Diff.IDiffWidget {
     this._model = model;
     this._renderMime = renderMime;
     this._trans = translator ?? nullTranslator.load('jupyterlab_git');
-    this._serverSettings = serverSettings;
+    this._backend = backend ?? new GitServerBackend();
 
     this.addClass(NBDIME_CLASS);
 
@@ -296,15 +296,13 @@ export class NotebookDiff extends Panel implements Git.Diff.IDiffWidget {
     challengerContent: string,
     referenceContent: string
   ): Promise<NotebookDiffWidget> {
-    const data = await requestAPI<INbdimeDiff>(
+    const data = await this._backend.request<INbdimeDiff>(
       'diffnotebook',
       'POST',
       {
         currentContent: challengerContent,
         previousContent: referenceContent
-      },
-      'git',
-      this._serverSettings
+      }
     );
 
     const model = new NotebookDiffModel(data.base, data.diff);
@@ -316,16 +314,14 @@ export class NotebookDiff extends Panel implements Git.Diff.IDiffWidget {
     referenceContent: string,
     baseContent: string
   ): Promise<NotebookMergeWidget> {
-    const data = await requestAPI<INbdimeMergeDiff>(
+    const data = await this._backend.request<INbdimeMergeDiff>(
       'diffnotebook',
       'POST',
       {
         currentContent: challengerContent,
         previousContent: referenceContent,
         baseContent
-      },
-      'git',
-      this._serverSettings
+      }
     );
 
     const model = new NotebookMergeModel(data.base, data.merge_decisions);
@@ -373,7 +369,7 @@ export class NotebookDiff extends Panel implements Git.Diff.IDiffWidget {
   protected _renderMime: IRenderMimeRegistry;
   // @ts-expect-error Complex initialization
   protected _scroller: Panel;
-  protected _serverSettings: ServerConnection.ISettings | undefined;
+  protected _backend: IGitBackend;
   protected _trans: TranslationBundle;
 }
 
