@@ -10,6 +10,7 @@ const esModules = [
   '@microsoft',
   'color',
   'exenv-es6',
+  'jupyterlab-diff',
   'lib0',
   'marked',
   'nanoid',

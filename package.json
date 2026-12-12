@@ -89,6 +89,7 @@
         "@mui/styles": "^5.12.0",
         "diff-match-patch": "^1.0.4",
         "filesize": "^10.0.7",
+        "jupyterlab-diff": "^0.8.0",
         "nbdime": "^7.0.1",
         "nbdime-jupyterlab": "^3.0.1",
         "react": "^18.2.0",

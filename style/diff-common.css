@@ -27,6 +27,10 @@
   height: 100%;
 }
 
+.jp-git-BrowserNotebookDiff .cm-editor {
+  height: auto;
+}
+
 button.jp-git-diff-refresh {
   border: solid 1px var(--jp-warn-color2);
 }
@@ -97,6 +101,10 @@ button.jp-git-diff-resolve .jp-ToolbarButtonComponent-label {
 
 .jp-git-merge-banner span:last-of-type {
   background-color: var(--jp-git-diff-added-color1);
+}
+
+.jp-git-BrowserNotebookDiff .jp-git-diff-banner span:nth-child(2) {
+  text-align: center;
 }
 
 .jp-git-diff-root .cm-merge {

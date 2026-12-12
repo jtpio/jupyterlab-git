@@ -29,7 +29,7 @@ import {
 import { ArrayExt, find } from '@lumino/algorithm';
 import { CommandRegistry } from '@lumino/commands';
 import { PromiseDelegate } from '@lumino/coreutils';
-import { Message } from '@lumino/messaging';
+import { Message, MessageLoop } from '@lumino/messaging';
 import { ContextMenu, DockPanel, Menu, Panel, Widget } from '@lumino/widgets';
 import * as React from 'react';
 import { CancelledError } from './cancelledError';
@@ -805,6 +805,13 @@ export function addCommands(
             // Load the diff widget
             modelIsLoading.resolve();
             content.addWidget(widget);
+            // The diff widget can take the keyboard focus of the tab.
+            MessageLoop.installMessageHook(content, (handler, msg) => {
+              if (msg.type === 'activate-request') {
+                widget.activate();
+              }
+              return true;
+            });
           } catch (reason) {
             console.error(reason);
             const msg = `Load Diff Model Error (${

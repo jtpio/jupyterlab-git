@@ -134,10 +134,35 @@ Once installed, extension behavior can be modified via the following settings wh
   This setting replaces the previous boolean `doubleClickDiff`. User settings using the old key are migrated automatically on load (`doubleClickDiff: true` → `"diff-on-double"`).
 
 - **historyCount**: number of commits shown in the history log, beginning with the most recent. Displaying a larger number of commits can lead to performance degradation, so use caution when modifying this setting.
+- **notebookDiffProvider**: the tool that shows the diff of a notebook. One of:
+
+  - `"nbdime"` _(default)_: nbdime computes the diff on the server. This needs the nbdime Python package.
+  - `"jupyterlab-diff"`: the diff is computed in the browser and shows in one read-only notebook. The server only sends the file contents.
+
+  See [Notebook diff](#notebook-diff).
+
 - **promptUserIdentity**: Whether to prompt for user name and email on every commit.
 - **refreshIfHidden**: whether to refresh even if the Git tab is hidden; default to `false` (i.e. refresh is turned off if the Git tab is hidden).
 - **refreshInterval**: number of milliseconds between polling the file system for changes. In order to ensure that the UI correctly displays the current repository status, the extension must poll the file system for changes. Longer polling times increase the likelihood that the UI does not reflect the current status; however, longer polling times also incur less performance overhead.
 - **simpleStaging**: enable a simplified concept of staging. When this setting is `true`, all files with changes are automatically staged. When we develop in JupyterLab, we often only care about what files have changed (in the broadest sense) and don't need to distinguish between "tracked" and "untracked" files. Accordingly, this setting allows us to simplify the visual presentation of changes, which is especially useful for those less acquainted with Git.
+
+#### Notebook diff
+
+jupyterlab-git includes the notebook diff of [jupyterlab-diff](https://github.com/jupyter-ai-contrib/jupyterlab-diff). You do not need to install the jupyterlab-diff extension. A change of `notebookDiffProvider` needs no reload: it applies to the diffs that you open after the change. The relative links and images in the diff resolve against the notebook file in the working tree, not against the compared versions. To remove the browser diff, disable the `@jupyterlab/git:browser-notebook-diff` plugin.
+
+Notebooks with merge conflicts always open in the nbdime merge view, or in the text diff if the `@jupyterlab/git:notebook-diff` plugin is disabled. The browser diff cannot resolve conflicts.
+
+An installation without the nbdime Python package (for example `jupyterlab-git-core` without the `nbdime` extra, with jupyverse) should set `notebookDiffProvider` to `"jupyterlab-diff"`, for example in `overrides.json`, or disable the `@jupyterlab/git:notebook-diff` plugin. Without that plugin, the browser diff is used whatever the setting is, as in JupyterLite.
+
+```json
+{
+  "@jupyterlab/git:plugin": {
+    "notebookDiffProvider": "jupyterlab-diff"
+  }
+}
+```
+
+Limits of the browser diff: there is no text diff inside an output (the old outputs show above the new outputs), a metadata change shows the names of the changed keys but not the values, and a moved cell shows as one removed cell and one added cell. For all the limits, see the [jupyterlab-diff documentation](https://github.com/jupyter-ai-contrib/jupyterlab-diff#notebook-diff-view).
 
 ### Server Settings
 

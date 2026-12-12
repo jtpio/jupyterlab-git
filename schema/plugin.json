@@ -53,6 +53,22 @@
       ],
       "default": "open-on-double"
     },
+    "notebookDiffProvider": {
+      "type": "string",
+      "title": "Notebook diff provider",
+      "description": "The tool that shows the diff of a notebook. nbdime computes the diff on the server and needs the nbdime Python package. jupyterlab-diff computes the diff in the browser and shows it in one read-only notebook. Notebooks with merge conflicts always open in the nbdime merge view, or in the text diff if the plugin @jupyterlab/git:notebook-diff is disabled. A change applies to the diffs opened after it.",
+      "oneOf": [
+        {
+          "const": "nbdime",
+          "title": "nbdime (computed on the server)"
+        },
+        {
+          "const": "jupyterlab-diff",
+          "title": "jupyterlab-diff (computed in the browser)"
+        }
+      ],
+      "default": "nbdime"
+    },
     "historyCount": {
       "type": "integer",
       "title": "History count",
