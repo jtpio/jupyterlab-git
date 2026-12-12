@@ -90,7 +90,7 @@ export const createNotebookDiff = async ({
   await diffWidget.ready;
 
   // Add elements in toolbar
-  if (toolbar) {
+  if (toolbar && !toolbar.isDisposed) {
     const checkbox = document.createElement('input');
     const label = document.createElement('label');
     checkbox.className = 'nbdime-hide-unchanged';

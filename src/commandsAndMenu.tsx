@@ -741,7 +741,7 @@ export function addCommands(
             if (diffWidget.isDisposed) {
               // The tab closed during the load.
               widget.dispose();
-              return mainAreaItem;
+              return null;
             }
 
             diffWidget.toolbar.addItem('spacer', Toolbar.createSpacerItem());
@@ -790,7 +790,14 @@ export function addCommands(
                 label: trans.__('Refresh'),
                 onClick: async () => {
                   await widget.refresh();
+                  // A hidden button loses the focus.
+                  const hasFocus = refreshButton.node.contains(
+                    document.activeElement
+                  );
                   refreshButton.hide();
+                  if (hasFocus) {
+                    diffWidget.activate();
+                  }
                 },
                 tooltip: trans.__('Refresh diff widget'),
                 className: 'jp-git-diff-refresh'
@@ -1415,7 +1422,7 @@ export function addCommands(
           isPreview
         } as any);
 
-        if (widget) {
+        if (widget && !widget.isDisposed) {
           // The model lives as long as the widget displaying it.
           widget.disposed.connect(() => model.dispose());
 

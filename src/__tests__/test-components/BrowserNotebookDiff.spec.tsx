@@ -46,7 +46,8 @@ const widgets: Widget[] = [];
 function createModel(
   reference: string,
   challenger: string | (() => Promise<string>),
-  challengerLabel = 'WORKING'
+  challengerLabel = 'WORKING',
+  referenceLabel = '83baee'
 ): DiffModel {
   return new DiffModel({
     challenger: {
@@ -59,7 +60,7 @@ function createModel(
     },
     reference: {
       content: () => Promise.resolve(reference),
-      label: '83baee',
+      label: referenceLabel,
       source: '83baee'
     },
     filename: 'to/File.ipynb',
@@ -206,25 +207,6 @@ describe('BrowserNotebookDiff', () => {
     expect(cell.model.getMetadata('jupyter')).toEqual({});
   });
 
-  it('should render diff header labels as text', async () => {
-    // Given
-    const maliciousLabel =
-      '<img src=x onerror="window.__jupyterLabGitXss = true">.ipynb';
-    const widget = createWidget(
-      notebook({ a: 'a = 1' }),
-      notebook({ a: 'a = 2' }),
-      maliciousLabel
-    );
-
-    // When
-    await widget.refresh();
-
-    // Then
-    const header = widget.node.querySelector('.jp-git-diff-banner')!;
-    expect(header.querySelector('img')).toBeNull();
-    expect(header.textContent).toContain(maliciousLabel);
-  });
-
   it('should render an error if a file is not a notebook', async () => {
     // Given
     const widget = createWidget(
@@ -312,6 +294,47 @@ describe('BrowserNotebookDiff', () => {
     expect(error).not.toHaveBeenCalled();
   });
 
+  it('should not update the diff if it is disposed during a later refresh', async () => {
+    // Given
+    let content = () => Promise.resolve(notebook({ a: 'a = 2' }));
+    const widget = createWidget(notebook({ a: 'a = 1' }), () => content());
+    await widget.refresh();
+    let resolve: (content: string) => void = () => undefined;
+    content = () => new Promise<string>(resolver => (resolve = resolver));
+    const setNotebooks = jest.spyOn(
+      NotebookDiffWidget.prototype,
+      'setNotebooks'
+    );
+    const refreshed = widget.refresh();
+
+    // When
+    widget.dispose();
+    resolve(notebook({ a: 'a = 3' }));
+
+    // Then
+    await expect(refreshed).resolves.toBeUndefined();
+    expect(setNotebooks).not.toHaveBeenCalled();
+  });
+
+  it('should not report an error if it is disposed during a failed refresh', async () => {
+    // Given
+    let reject: (reason: Error) => void = () => undefined;
+    const widget = createWidget(
+      notebook({ a: 'a = 1' }),
+      () => new Promise<string>((resolver, rejecter) => (reject = rejecter))
+    );
+    const error = jest.spyOn(console, 'error');
+    const refreshed = widget.refresh();
+
+    // When
+    widget.dispose();
+    reject(new Error('Not found'));
+
+    // Then
+    await expect(refreshed).resolves.toBeUndefined();
+    expect(error).not.toHaveBeenCalled();
+  });
+
   it('should resolve the relative links from the notebook file', async () => {
     // Given
     const contents = {
@@ -349,11 +372,17 @@ describe('createBrowserNotebookDiff', () => {
     widgets.splice(0).forEach(widget => widget.dispose());
   });
 
-  async function create(toolbar: Toolbar): Promise<BrowserNotebookDiff> {
+  async function create(
+    toolbar: Toolbar,
+    challengerLabel?: string,
+    referenceLabel?: string
+  ): Promise<BrowserNotebookDiff> {
     const widget = await createBrowserNotebookDiff({
       model: createModel(
         notebook({ a: 'a = 1' }),
-        notebook({ a: 'a = 1', b: 'b = 2' })
+        notebook({ a: 'a = 1', b: 'b = 2' }),
+        challengerLabel,
+        referenceLabel
       ),
       renderMime: new RenderMimeRegistry(),
       editorServices,
@@ -362,6 +391,65 @@ describe('createBrowserNotebookDiff', () => {
     widgets.push(widget, toolbar);
     return widget;
   }
+
+  it('should add the labels of the two versions as text', async () => {
+    // Given
+    const maliciousLabel =
+      '<img src=x onerror="window.__jupyterLabGitXss = true">.ipynb';
+    const toolbar = new Toolbar();
+
+    // When
+    const widget = await create(toolbar, maliciousLabel);
+
+    // Then
+    const versions = toolbar.node.querySelector('.jp-git-diff-versions')!;
+    expect(versions.querySelector('img')).toBeNull();
+    expect(Array.from(versions.children).map(node => node.textContent)).toEqual(
+      ['83baee', '\u2192', maliciousLabel]
+    );
+    expect(versions.lastElementChild!.getAttribute('title')).toEqual(
+      maliciousLabel
+    );
+    // One view has the two versions: no banner above two columns.
+    expect(widget.node.querySelector('.jp-git-diff-banner')).toBeNull();
+  });
+
+  it('should show a short text for a long label', async () => {
+    // Given
+    const hash = '0123456789abcdef0123456789abcdef01234567';
+    const renamed = 'notebooks/analysis/sales_2025.ipynb (79fe962)';
+    const toolbar = new Toolbar();
+
+    // When
+    await create(toolbar, renamed, hash);
+
+    // Then
+    const labels = Array.from(
+      toolbar.node.querySelectorAll('.jp-git-diff-versions-label')
+    );
+    expect(labels.map(label => label.textContent)).toEqual([
+      '0123456',
+      'sales_2025.ipynb (79fe962)'
+    ]);
+    expect(labels.map(label => label.getAttribute('title'))).toEqual([
+      hash,
+      renamed
+    ]);
+  });
+
+  it('should add no label and no arrow for a missing reference', async () => {
+    // Given
+    const toolbar = new Toolbar();
+
+    // When
+    await create(toolbar, 'WORKING', '');
+
+    // Then
+    const versions = toolbar.node.querySelector('.jp-git-diff-versions')!;
+    expect(Array.from(versions.children).map(node => node.textContent)).toEqual(
+      ['WORKING']
+    );
+  });
 
   it('should add a checkbox that hides the unchanged cells', async () => {
     // Given

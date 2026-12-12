@@ -46,6 +46,11 @@ export const createBrowserNotebookDiff = async ({
 
   // The diff tab can close during the load.
   if (toolbar && !toolbar.isDisposed) {
+    toolbar.addItem(
+      'versions',
+      Private.diffVersions(model.reference.label, model.challenger.label)
+    );
+
     const trans = (translator ?? nullTranslator).load('jupyterlab_git');
     const checkbox = document.createElement('input');
     const label = document.createElement('label');
@@ -161,12 +166,6 @@ export class BrowserNotebookDiff extends Panel implements Git.Diff.IDiffWidget {
       while (this.widgets.length > 0) {
         this.widgets[0].dispose();
       }
-      this.addWidget(
-        Private.diffHeader(
-          this._model.reference.label,
-          this._model.challenger.label
-        )
-      );
       this._diffWidget = new NotebookDiffWidget({
         originalNotebook,
         newNotebook,
@@ -265,20 +264,42 @@ namespace Private {
   }
 
   /**
-   * Create a header widget with the labels of the two versions.
+   * Create a toolbar item with the labels of the two versions.
    */
-  export function diffHeader(
-    referenceLabel: string,
-    challengerLabel: string
+  export function diffVersions(
+    referenceLabel?: string,
+    challengerLabel?: string
   ): Widget {
     const node = document.createElement('div');
-    node.className = 'jp-git-diff-header';
-    const banner = node.appendChild(document.createElement('div'));
-    banner.className = 'jp-git-diff-banner';
-    // The arrow shows that one view has the two versions.
-    for (const label of [referenceLabel, '\u2192', challengerLabel]) {
-      banner.appendChild(document.createElement('span')).textContent = label;
+    node.className = 'jp-git-diff-versions';
+    const addLabel = (side: string, text: string): void => {
+      const label = node.appendChild(document.createElement('span'));
+      label.className = `jp-git-diff-versions-label jp-git-diff-versions-${side}`;
+      label.textContent = shortLabel(text);
+      label.title = text;
+    };
+    // The first commit of a file has no reference.
+    if (referenceLabel) {
+      addLabel('reference', referenceLabel);
+    }
+    if (referenceLabel && challengerLabel) {
+      const arrow = node.appendChild(document.createElement('span'));
+      arrow.className = 'jp-git-diff-versions-arrow';
+      arrow.textContent = '\u2192';
+    }
+    if (challengerLabel) {
+      addLabel('challenger', challengerLabel);
     }
     return new Widget({ node });
+  }
+
+  /**
+   * Get a short text for a label: the toolbar has no space for a full commit
+   * hash or for the folders of a renamed file.
+   */
+  function shortLabel(label: string): string {
+    return /^[0-9a-f]{40}$/.test(label)
+      ? label.slice(0, 7)
+      : label.replace(/^.*\/(?=[^/]* \([^/]*\)$)/, '');
   }
 }

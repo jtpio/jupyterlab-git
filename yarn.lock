@@ -9928,7 +9928,7 @@ __metadata:
     "@lumino/widgets": ^2.0.0
     codemirror: ^6.0.2
     jupyterlab-cell-input-footer: ^0.3.0
-  checksum: 2c5eeb97ca99e6ab21743efcd67c1b329e355e6b9aeb1f2cb06b678c71d1a0b9adca161139d6edd4ddfd736fbaa19ada208c7a6951743355cabaa0b35c20d7f0
+  checksum: 2d7b3416df68f09079fc8b48882b12ceb5f4b720f8bbd0f516c81c7a76af31563ad9270905fe6a8da1e29db3071313e69fba0ef600909854f15dcfb6f7db457e
   languageName: node
   linkType: hard
 

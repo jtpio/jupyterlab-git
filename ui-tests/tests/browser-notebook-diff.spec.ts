@@ -47,8 +47,11 @@ test.describe('Browser notebook diff', () => {
       .click();
 
     const diff = page.locator('.jp-git-BrowserNotebookDiff');
-    await expect(diff.locator('.jp-git-diff-banner')).toHaveText(
-      /79fe96219f6eaec1ae607c7c8d21d5b269a6dd29\s*→\s*51fe1f8995113884e943201341a5d5b7a1393e24/
+    const versions = page.locator('.jp-git-diff-versions');
+    await expect(versions).toHaveText(/^79fe962\s*→\s*51fe1f8$/);
+    await expect(versions.locator('span').first()).toHaveAttribute(
+      'title',
+      '79fe96219f6eaec1ae607c7c8d21d5b269a6dd29'
     );
     await expect(
       diff.locator('.jp-NotebookDiff-cell.jp-mod-modified').first()
@@ -61,6 +64,46 @@ test.describe('Browser notebook diff', () => {
     await expect(
       diff.locator('.jp-NotebookDiff-cell.jp-mod-unchanged').first()
     ).toBeVisible();
+    await expect(diff.locator('.jp-NotebookDiff :focus')).toHaveCount(1);
+  });
+
+  test('should keep the focus in the diff after a refresh', async ({
+    page,
+    tmpPath
+  }) => {
+    // Save with the page: the diff tab listens to its contents manager.
+    const edit = (source: string) =>
+      page.evaluate(
+        async ({ path, source }) => {
+          const contents = window.jupyterapp.serviceManager.contents;
+          const model = await contents.get(path, { content: true });
+          model.content.cells[0].source = source;
+          await contents.save(path, model);
+        },
+        { path: `${tmpPath}/test-repository/example.ipynb`, source }
+      );
+    await page.sidebar.openTab('jp-git-sessions');
+    await edit('first change');
+    await page
+      .getByRole('button', {
+        name: 'Refresh the repository to detect local and remote changes'
+      })
+      .click();
+    const file = page.getByTitle('example.ipynb • Modified', { exact: true });
+    await file.hover();
+    await file.locator('button[title="Diff this file"]').click();
+    const diff = page.locator('.jp-git-BrowserNotebookDiff');
+    await expect(diff.locator('.jp-NotebookDiff-cell').first()).toContainText(
+      'first change'
+    );
+
+    await edit('second change');
+    await page.locator('.jp-git-diff-refresh').click();
+
+    await expect(diff.locator('.jp-NotebookDiff-cell').first()).toContainText(
+      'second change'
+    );
+    await expect(page.locator('.jp-git-diff-refresh')).toBeHidden();
     await expect(diff.locator('.jp-NotebookDiff :focus')).toHaveCount(1);
   });
 

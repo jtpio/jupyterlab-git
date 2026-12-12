@@ -103,8 +103,62 @@ button.jp-git-diff-resolve .jp-ToolbarButtonComponent-label {
   background-color: var(--jp-git-diff-added-color1);
 }
 
-.jp-git-BrowserNotebookDiff .jp-git-diff-banner span:nth-child(2) {
-  text-align: center;
+/*
+ * The two versions of a one-column diff, in the toolbar of the diff tab.
+ * The first label aligns with the bars of the changed outputs.
+ */
+.jp-git-diff-versions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 16px 0
+    calc(var(--jp-notebook-padding) + var(--jp-cell-padding) - 2px);
+}
+
+/*
+ * A fixed maximum width: the toolbar measures its items only one time.
+ */
+.jp-git-diff-versions-label {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 22ch;
+  padding: 0 6px;
+  overflow: hidden;
+  border-left: 3px solid transparent;
+  color: var(--jp-ui-font-color1);
+  font-size: var(--jp-ui-font-size1);
+  line-height: 20px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/*
+ * A light tint of the bar colour, as the changed parts of the notebook.
+ */
+.jp-git-diff-versions-reference {
+  border-left-color: var(--jp-error-color1);
+  background-color: color-mix(in srgb, var(--jp-error-color1) 12%, transparent);
+}
+
+.jp-git-diff-versions-challenger {
+  border-left-color: var(--jp-success-color1);
+  background-color: color-mix(
+    in srgb,
+    var(--jp-success-color1) 12%,
+    transparent
+  );
+}
+
+.jp-git-diff-versions-arrow {
+  flex: 0 0 auto;
+  color: var(--jp-ui-font-color1);
+}
+
+/*
+ * In the popup of a narrow toolbar, the labels shrink to the popup width.
+ */
+.jp-Toolbar-responsive-popup > .jp-git-diff-versions {
+  max-width: 100%;
 }
 
 .jp-git-diff-root .cm-merge {
