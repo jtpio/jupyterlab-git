@@ -1,7 +1,7 @@
 import { testEmission } from '@jupyterlab/testutils';
 import 'jest';
 import * as git from '../git';
-import { GitExtension } from '../model';
+import { getDiffProvider, GitExtension } from '../model';
 import { Git, IGitExtension } from '../tokens';
 import {
   defaultMockedResponses,
@@ -681,6 +681,72 @@ describe('IGitExtension', () => {
 
       spy.mockReset();
       spy.mockRestore();
+    });
+  });
+
+  describe('#registerDiffProvider', () => {
+    const first = jest.fn();
+    const second = jest.fn();
+
+    it('should use the last registered provider', () => {
+      const registrations = [
+        model.registerDiffProvider('first', ['.test'], first),
+        model.registerDiffProvider('second', ['.test'], second)
+      ];
+
+      expect(getDiffProvider('file.test')).toBe(second);
+
+      registrations.forEach(registration => registration.dispose());
+    });
+
+    it('should restore the previous provider on disposal', () => {
+      const firstRegistration = model.registerDiffProvider(
+        'first',
+        ['.test'],
+        first
+      );
+      const secondRegistration = model.registerDiffProvider(
+        'second',
+        ['.test', '.other'],
+        second
+      );
+
+      secondRegistration.dispose();
+      expect(getDiffProvider('file.test')).toBe(first);
+      expect(getDiffProvider('file.other')).toBeUndefined();
+
+      firstRegistration.dispose();
+      expect(getDiffProvider('file.test')).toBeUndefined();
+    });
+
+    it('should skip a provider without conflict support for a conflict', () => {
+      const registrations = [
+        model.registerDiffProvider('first', ['.test'], first),
+        model.registerDiffProvider('second', ['.test'], second, {
+          supportsConflicts: false
+        })
+      ];
+
+      expect(getDiffProvider('file.test', false, false)).toBe(second);
+      expect(getDiffProvider('file.test', false, true)).toBe(first);
+
+      registrations.forEach(registration => registration.dispose());
+    });
+
+    it('should use the fallback provider for a conflict in a text file', () => {
+      const fallback = jest.fn();
+      model.registerFallbackDiffProvider(fallback);
+      const registration = model.registerDiffProvider(
+        'second',
+        ['.test'],
+        second,
+        { supportsConflicts: false }
+      );
+
+      expect(getDiffProvider('file.test', true, true)).toBe(fallback);
+      expect(getDiffProvider('file.test', false, true)).toBeUndefined();
+
+      registration.dispose();
     });
   });
 });

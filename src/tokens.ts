@@ -607,14 +607,21 @@ export interface IGitExtension extends IDisposable {
   /**
    * Register a new diff provider for specified file extensions
    *
+   * If several providers are registered for a file extension, the last one
+   * is used.
+   *
+   * @param name Provider name
    * @param fileExtensions File extension list
    * @param factory Callback to use for the provided file extensions
+   * @param options Provider options
+   * @returns A disposable that removes the provider
    */
   registerDiffProvider(
     name: string,
     fileExtensions: string[],
-    factory: Git.Diff.Factory
-  ): void;
+    factory: Git.Diff.Factory,
+    options?: Git.Diff.IProviderOptions
+  ): IDisposable;
 
   /**
    * Register a fallback diff provider used for any text file that does not
@@ -806,6 +813,19 @@ export namespace Git {
      * will be displayed.
      */
     export type Factory = (options: IFactoryOptions) => Promise<IDiffWidget>;
+
+    /**
+     * Diff provider options
+     */
+    export interface IProviderOptions {
+      /**
+       * Whether the provider can show and resolve a merge conflict.
+       *
+       * Defaults to true. If false, another provider shows the files with
+       * conflicts.
+       */
+      supportsConflicts?: boolean;
+    }
 
     /**
      * Content and its context for diff
