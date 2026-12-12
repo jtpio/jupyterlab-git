@@ -20,6 +20,7 @@ const DEFAULT_REFRESH_INTERVAL = 3000; // ms
 interface IDiffProvider {
   name: string;
   factory: Git.Diff.Factory;
+  rank: number;
   supportsConflicts: boolean;
 }
 
@@ -42,8 +43,7 @@ const FALLBACK_DIFF_PROVIDER: { factory: Git.Diff.Factory | null } = {
  * @param isText Whether the file is a text file. When true and no
  *   extension-specific provider matches, the fallback provider (if any)
  *   is returned.
- * @param hasConflict Whether the file has a merge conflict. When true, the
- *   providers that do not support conflicts are ignored.
+ * @param hasConflict Whether to ignore the providers without conflict support
  * @returns The diff provider callback or undefined
  */
 export function getDiffProvider(
@@ -53,11 +53,18 @@ export function getDiffProvider(
 ): Git.Diff.Factory | undefined {
   const providers =
     DIFF_PROVIDERS[PathExt.extname(filename)?.toLocaleLowerCase() ?? ''] ?? [];
-  // The last registered provider has priority.
-  for (let index = providers.length - 1; index >= 0; index--) {
-    if (!hasConflict || providers[index].supportsConflicts) {
-      return providers[index].factory;
+  let selected: IDiffProvider | undefined;
+  for (const provider of providers) {
+    if (hasConflict && !provider.supportsConflicts) {
+      continue;
     }
+    // For the same rank, the last registered provider has priority.
+    if (!selected || provider.rank >= selected.rank) {
+      selected = provider;
+    }
+  }
+  if (selected) {
+    return selected.factory;
   }
   if (isText && FALLBACK_DIFF_PROVIDER.factory) {
     return FALLBACK_DIFF_PROVIDER.factory;
@@ -2081,9 +2088,6 @@ export class GitExtension implements IGitExtension {
   /**
    * Register a new diff provider for specified file extensions
    *
-   * If several providers are registered for a file extension, the last one
-   * is used.
-   *
    * @param name Provider name
    * @param fileExtensions File extension list
    * @param factory Callback to use for the provided file extensions
@@ -2099,6 +2103,7 @@ export class GitExtension implements IGitExtension {
     const provider: IDiffProvider = {
       name,
       factory,
+      rank: options.rank ?? 0,
       supportsConflicts: options.supportsConflicts ?? true
     };
     fileExtensions.forEach(extension => {

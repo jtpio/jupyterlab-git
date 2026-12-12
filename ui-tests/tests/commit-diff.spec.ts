@@ -62,5 +62,7 @@ test.describe('Commits diff', () => {
     ).toHaveText(
       /79fe96219f6eaec1ae607c7c8d21d5b269a6dd29[\n\s]*51fe1f8995113884e943201341a5d5b7a1393e24/
     );
+    // The diff has the focus, so that the keyboard scrolls it.
+    await expect(page.locator('.nbdime-root')).toBeFocused();
   });
 });

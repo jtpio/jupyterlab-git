@@ -738,6 +738,11 @@ export function addCommands(
               translator,
               serverSettings
             });
+            if (diffWidget.isDisposed) {
+              // The tab closed during the load.
+              widget.dispose();
+              return mainAreaItem;
+            }
 
             diffWidget.toolbar.addItem('spacer', Toolbar.createSpacerItem());
 
@@ -805,7 +810,7 @@ export function addCommands(
             // Load the diff widget
             modelIsLoading.resolve();
             content.addWidget(widget);
-            // The diff widget can take the keyboard focus of the tab.
+            // A panel does not pass the activation to its widgets.
             MessageLoop.installMessageHook(content, (handler, msg) => {
               if (msg.type === 'activate-request') {
                 widget.activate();

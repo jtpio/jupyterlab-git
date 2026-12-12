@@ -27,7 +27,7 @@ import {
   addFileBrowserContextMenu,
   createGitMenu
 } from './commandsAndMenu';
-import { getDiffProvider, GitExtension } from './model';
+import { GitExtension } from './model';
 import { getServerSettings } from './server';
 import { gitIcon } from './style/icons';
 import {
@@ -92,9 +92,9 @@ const notebookDiffPlugin: JupyterFrontEndPlugin<void> = {
 };
 
 /**
- * Registers the notebook diff provider that runs in the browser on the git
- * extension, when the settings select it or when no other provider shows the
- * notebooks.
+ * Registers the browser notebook diff provider on the git extension.
+ *
+ * It is a fallback, unless the settings select it.
  */
 const browserNotebookDiffPlugin: JupyterFrontEndPlugin<void> = {
   id: '@jupyterlab/git:browser-notebook-diff',
@@ -116,36 +116,38 @@ const browserNotebookDiffPlugin: JupyterFrontEndPlugin<void> = {
   ): Promise<void> => {
     // The main plugin reports a failure to load the settings.
     const settings = await settingRegistry.load(plugin.id).catch(() => null);
-    // For example in JupyterLite, where the nbdime plugin is disabled.
-    const isFallback = !getDiffProvider('notebook.ipynb');
     let registration: IDisposable | null = null;
+    let rank = 0;
 
     const update = (): void => {
-      const isEnabled =
-        isFallback ||
-        settings?.composite['notebookDiffProvider'] === 'jupyterlab-diff';
-      if (isEnabled && !registration) {
-        registration = gitExtension.registerDiffProvider(
-          'JupyterLabDiff',
-          ['.ipynb'],
-          async options => {
-            const { createBrowserNotebookDiff } = await import(
-              './components/diff/BrowserNotebookDiff'
-            );
-            return createBrowserNotebookDiff({
-              ...options,
-              renderMime,
-              editorServices,
-              contents: app.serviceManager.contents
-            });
-          },
-          // The nbdime provider or the text provider shows the conflicts.
-          { supportsConflicts: false }
-        );
-      } else if (!isEnabled && registration) {
-        registration.dispose();
-        registration = null;
+      // Rank -1 is a fallback for when no other provider shows notebooks, for
+      // example in JupyterLite. Rank 1 comes before the default rank 0.
+      const newRank =
+        settings?.composite['notebookDiffProvider'] === 'jupyterlab-diff'
+          ? 1
+          : -1;
+      if (newRank === rank) {
+        return;
       }
+      rank = newRank;
+      registration?.dispose();
+      registration = gitExtension.registerDiffProvider(
+        'JupyterLabDiff',
+        ['.ipynb'],
+        async options => {
+          const { createBrowserNotebookDiff } = await import(
+            './components/diff/BrowserNotebookDiff'
+          );
+          return createBrowserNotebookDiff({
+            ...options,
+            renderMime,
+            editorServices,
+            contents: app.serviceManager.contents
+          });
+        },
+        // The nbdime provider or the text provider shows the conflicts.
+        { rank, supportsConflicts: false }
+      );
     };
 
     settings?.changed.connect(update);

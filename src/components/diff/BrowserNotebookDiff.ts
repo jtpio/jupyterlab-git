@@ -21,11 +21,7 @@ import { Git } from '../../tokens';
 /**
  * Diff callback to be registered for notebook files.
  *
- * The diff is computed in the browser, without a request to the server.
- *
- * @param model Diff model
- * @param toolbar MainAreaWidget toolbar
- * @returns Diff notebook widget
+ * The browser computes the diff: the server only sends the two versions.
  */
 export const createBrowserNotebookDiff = async ({
   model,
@@ -48,7 +44,8 @@ export const createBrowserNotebookDiff = async ({
   });
   await diffWidget.refresh();
 
-  if (toolbar) {
+  // The diff tab can close during the load.
+  if (toolbar && !toolbar.isDisposed) {
     const trans = (translator ?? nullTranslator).load('jupyterlab_git');
     const checkbox = document.createElement('input');
     const label = document.createElement('label');
@@ -63,6 +60,13 @@ export const createBrowserNotebookDiff = async ({
 
     checkbox.onchange = () => {
       diffWidget.areUnchangedCellsHidden = checkbox.checked;
+    };
+    label.onclick = event => {
+      // Give the focus back after a click with the pointer, so that the
+      // keyboard scrolls the diff. A click from the keyboard has no detail.
+      if (event.detail > 0) {
+        diffWidget.activate();
+      }
     };
   }
 
@@ -143,11 +147,14 @@ export class BrowserNotebookDiff extends Panel implements Git.Diff.IDiffWidget {
         this._model.reference.content(),
         this._model.challenger.content()
       ]);
+      if (this.isDisposed) {
+        return;
+      }
       const originalNotebook = Private.parseNotebook(reference);
       const newNotebook = Private.parseNotebook(challenger);
 
       if (this._diffWidget) {
-        this._diffWidget.setNotebooks(originalNotebook, newNotebook);
+        this._diffWidget.setNotebooks(originalNotebook, newNotebook, true);
         return;
       }
 
@@ -187,6 +194,9 @@ export class BrowserNotebookDiff extends Panel implements Git.Diff.IDiffWidget {
    * @param error Error object
    */
   protected showError(error: Error): void {
+    if (this.isDisposed) {
+      return;
+    }
     console.error(this._trans.__('Failed to load file diff.'), error);
 
     while (this.widgets.length > 0) {

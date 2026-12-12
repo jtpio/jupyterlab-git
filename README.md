@@ -148,11 +148,15 @@ Once installed, extension behavior can be modified via the following settings wh
 
 #### Notebook diff
 
-jupyterlab-git includes the notebook diff of [jupyterlab-diff](https://github.com/jupyter-ai-contrib/jupyterlab-diff). You do not need to install the jupyterlab-diff extension. A change of `notebookDiffProvider` needs no reload: it applies to the diffs that you open after the change. The relative links and images in the diff resolve against the notebook file in the working tree, not against the compared versions. To remove the browser diff, disable the `@jupyterlab/git:browser-notebook-diff` plugin.
+jupyterlab-git includes the notebook diff of [jupyterlab-diff](https://github.com/jupyter-ai-contrib/jupyterlab-diff). You do not need to install the jupyterlab-diff extension. A change of `notebookDiffProvider` needs no reload: it applies to the diffs that you open after the change. The relative links and images in the diff resolve against the notebook file in the working tree, not against the compared versions.
+
+With `"nbdime"`, the browser diff is a fallback: it shows the notebooks only when no other notebook diff is registered, for example when the `@jupyterlab/git:notebook-diff` plugin is disabled, as in JupyterLite. With `"jupyterlab-diff"`, the browser diff comes first. An extension that registers its own notebook diff keeps priority with a `rank` above 1 in `registerDiffProvider`. To remove the browser diff, disable the `@jupyterlab/git:browser-notebook-diff` plugin.
 
 Notebooks with merge conflicts always open in the nbdime merge view, or in the text diff if the `@jupyterlab/git:notebook-diff` plugin is disabled. The browser diff cannot resolve conflicts.
 
-An installation without the nbdime Python package (for example `jupyterlab-git-core` without the `nbdime` extra, with jupyverse) should set `notebookDiffProvider` to `"jupyterlab-diff"`, for example in `overrides.json`, or disable the `@jupyterlab/git:notebook-diff` plugin. Without that plugin, the browser diff is used whatever the setting is, as in JupyterLite.
+An installation without the nbdime Python package (for example `jupyterlab-git-core` without the `nbdime` extra, with jupyverse) should disable the `@jupyterlab/git:notebook-diff` plugin, for example with `jupyter labextension disable @jupyterlab/git:notebook-diff` or with `disabledExtensions` in `page_config.json`. Then notebook diffs use the browser diff whatever the setting is, and notebooks with merge conflicts open in the text diff, where "Mark as resolved" works. The setting `"jupyterlab-diff"` alone is not enough: notebooks with merge conflicts still open with nbdime, which fails without the Python package.
+
+To make the browser diff the default of a deployment that has nbdime, set it in `overrides.json`:
 
 ```json
 {

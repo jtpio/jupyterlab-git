@@ -38,7 +38,7 @@ test.describe('Browser notebook diff', () => {
 
     const commits = page.locator('li[title="View file changes"]');
 
-    expect(await commits.count()).toBeGreaterThanOrEqual(2);
+    await expect.poll(() => commits.count()).toBeGreaterThanOrEqual(2);
 
     await commits.last().locator('button[title="Select for compare"]').click();
     await commits
@@ -55,6 +55,12 @@ test.describe('Browser notebook diff', () => {
     ).toBeVisible();
     await expect(page.locator('.nbdime-Widget')).toHaveCount(0);
     // The notebook has the focus, so that the keyboard scrolls it.
+    await expect(diff.locator('.jp-NotebookDiff :focus')).toHaveCount(1);
+
+    await page.locator('.jp-git-diff-hide-unchanged').click();
+    await expect(
+      diff.locator('.jp-NotebookDiff-cell.jp-mod-unchanged').first()
+    ).toBeVisible();
     await expect(diff.locator('.jp-NotebookDiff :focus')).toHaveCount(1);
   });
 

@@ -607,9 +607,6 @@ export interface IGitExtension extends IDisposable {
   /**
    * Register a new diff provider for specified file extensions
    *
-   * If several providers are registered for a file extension, the last one
-   * is used.
-   *
    * @param name Provider name
    * @param fileExtensions File extension list
    * @param factory Callback to use for the provided file extensions
@@ -818,6 +815,13 @@ export namespace Git {
      * Diff provider options
      */
     export interface IProviderOptions {
+      /**
+       * Rank of the provider, 0 by default.
+       *
+       * The provider with the highest rank shows a file. For the same rank,
+       * the last registered provider shows it.
+       */
+      rank?: number;
       /**
        * Whether the provider can show and resolve a merge conflict.
        *
