@@ -1372,7 +1372,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@codemirror/commands@npm:^6.10.2":
+"@codemirror/commands@npm:^6.0.0, @codemirror/commands@npm:^6.10.2":
   version: 6.11.1
   resolution: "@codemirror/commands@npm:6.11.1"
   dependencies:
@@ -1584,7 +1584,20 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@codemirror/search@npm:^6.6.0":
+"@codemirror/merge@npm:^6.11.0":
+  version: 6.13.0
+  resolution: "@codemirror/merge@npm:6.13.0"
+  dependencies:
+    "@codemirror/language": ^6.0.0
+    "@codemirror/state": ^6.0.0
+    "@codemirror/view": ^6.17.0
+    "@lezer/highlight": ^1.0.0
+    style-mod: ^4.1.0
+  checksum: a3295e38a7ef44dd9014877322ea75c9f1b16725e3759d3ab2dedb6b6724e3fec0d0a5436d75a4730befd5f8cfe5b15a62a4e39b918206551ed26ab0c490c957
+  languageName: node
+  linkType: hard
+
+"@codemirror/search@npm:^6.0.0, @codemirror/search@npm:^6.6.0":
   version: 6.7.2
   resolution: "@codemirror/search@npm:6.7.2"
   dependencies:
@@ -1604,7 +1617,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@codemirror/view@npm:^6.0.0, @codemirror/view@npm:^6.14.0, @codemirror/view@npm:^6.17.0, @codemirror/view@npm:^6.23.0, @codemirror/view@npm:^6.27.0, @codemirror/view@npm:^6.37.0, @codemirror/view@npm:^6.39.14":
+"@codemirror/view@npm:^6.0.0, @codemirror/view@npm:^6.14.0, @codemirror/view@npm:^6.17.0, @codemirror/view@npm:^6.23.0, @codemirror/view@npm:^6.27.0, @codemirror/view@npm:^6.37.0, @codemirror/view@npm:^6.38.2, @codemirror/view@npm:^6.39.14":
   version: 6.43.13
   resolution: "@codemirror/view@npm:6.43.13"
   dependencies:
@@ -2384,7 +2397,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@jupyter/ydoc@npm:^4.0.0":
+"@jupyter/ydoc@npm:^3.1.0 || ^4.0.0, @jupyter/ydoc@npm:^4.0.0":
   version: 4.1.1
   resolution: "@jupyter/ydoc@npm:4.1.1"
   dependencies:
@@ -2398,7 +2411,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@jupyterlab/application@npm:^4.0.6, @jupyterlab/application@npm:^4.6.4":
+"@jupyterlab/application@npm:^4.0.0, @jupyterlab/application@npm:^4.0.6, @jupyterlab/application@npm:^4.6.4":
   version: 4.6.4
   resolution: "@jupyterlab/application@npm:4.6.4"
   dependencies:
@@ -2469,7 +2482,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@jupyterlab/cells@npm:^4.6.4":
+"@jupyterlab/cells@npm:^4.0.0, @jupyterlab/cells@npm:^4.6.4":
   version: 4.6.4
   resolution: "@jupyterlab/cells@npm:4.6.4"
   dependencies:
@@ -2529,7 +2542,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@jupyterlab/codemirror@npm:^4.0.0, @jupyterlab/codemirror@npm:^4.0.6, @jupyterlab/codemirror@npm:^4.6.4":
+"@jupyterlab/codemirror@npm:^4.0.0, @jupyterlab/codemirror@npm:^4.0.6, @jupyterlab/codemirror@npm:^4.4.7, @jupyterlab/codemirror@npm:^4.6.4":
   version: 4.6.4
   resolution: "@jupyterlab/codemirror@npm:4.6.4"
   dependencies:
@@ -2717,6 +2730,33 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@jupyterlab/fileeditor@npm:^4.0.0":
+  version: 4.6.4
+  resolution: "@jupyterlab/fileeditor@npm:4.6.4"
+  dependencies:
+    "@jupyter/ydoc": ^4.0.0
+    "@jupyterlab/apputils": ^4.7.4
+    "@jupyterlab/codeeditor": ^4.6.4
+    "@jupyterlab/codemirror": ^4.6.4
+    "@jupyterlab/coreutils": ^6.6.4
+    "@jupyterlab/docregistry": ^4.6.4
+    "@jupyterlab/documentsearch": ^4.6.4
+    "@jupyterlab/lsp": ^4.6.4
+    "@jupyterlab/rendermime": ^4.6.4
+    "@jupyterlab/statusbar": ^4.6.4
+    "@jupyterlab/toc": ^6.6.4
+    "@jupyterlab/translation": ^4.6.4
+    "@jupyterlab/ui-components": ^4.6.4
+    "@lumino/commands": ^2.3.3
+    "@lumino/coreutils": ^2.2.2
+    "@lumino/messaging": ^2.0.4
+    "@lumino/widgets": ^2.8.0
+    react: ^18.2.0
+    regexp-match-indices: ^1.0.2
+  checksum: 943667030a6968b73a8c76b7bb355962d828f3ca381babe7f5553c175ab3999597a7129493e5d863c7ba462f271f3fddf591c27c501f552aae9a2cda0edc48d2
+  languageName: node
+  linkType: hard
+
 "@jupyterlab/git@workspace:.":
   version: 0.0.0-use.local
   resolution: "@jupyterlab/git@workspace:."
@@ -2782,6 +2822,7 @@ __metadata:
     husky: ^8.0.3
     identity-obj-proxy: ^3.0.0
     jest: ^29.2.0
+    jupyterlab-diff: ^0.8.0
     lint-staged: ^13.2.3
     mkdirp: ^1.0.3
     nbdime: ^7.0.1
@@ -3155,7 +3196,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@jupyterlab/ui-components@npm:^4.0.6, @jupyterlab/ui-components@npm:^4.6.4":
+"@jupyterlab/ui-components@npm:^4.0.0, @jupyterlab/ui-components@npm:^4.0.6, @jupyterlab/ui-components@npm:^4.6.4":
   version: 4.6.4
   resolution: "@jupyterlab/ui-components@npm:4.6.4"
   dependencies:
@@ -3466,7 +3507,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@lumino/widgets@npm:^1.37.2 || ^2.8.0, @lumino/widgets@npm:^2.0.1, @lumino/widgets@npm:^2.3.0, @lumino/widgets@npm:^2.8.0, @lumino/widgets@npm:^2.9.0":
+"@lumino/widgets@npm:^1.37.2 || ^2.8.0, @lumino/widgets@npm:^2.0.0, @lumino/widgets@npm:^2.0.1, @lumino/widgets@npm:^2.3.0, @lumino/widgets@npm:^2.8.0, @lumino/widgets@npm:^2.9.0":
   version: 2.9.0
   resolution: "@lumino/widgets@npm:2.9.0"
   dependencies:
@@ -5863,6 +5904,21 @@ __metadata:
   version: 4.6.0
   resolution: "co@npm:4.6.0"
   checksum: 5210d9223010eb95b29df06a91116f2cf7c8e0748a9013ed853b53f362ea0e822f1e5bb054fb3cefc645239a4cf966af1f6133a3b43f40d591f3b68ed6cf0510
+  languageName: node
+  linkType: hard
+
+"codemirror@npm:^6.0.2":
+  version: 6.0.2
+  resolution: "codemirror@npm:6.0.2"
+  dependencies:
+    "@codemirror/autocomplete": ^6.0.0
+    "@codemirror/commands": ^6.0.0
+    "@codemirror/language": ^6.0.0
+    "@codemirror/lint": ^6.0.0
+    "@codemirror/search": ^6.0.0
+    "@codemirror/state": ^6.0.0
+    "@codemirror/view": ^6.0.0
+  checksum: 3f3111ac586b499798f4f2e2e474cd06ff47dfaa8109077bad33e062fc4845ca362f7009ae73497930ef8d4e6110562da3e16d018553b0f99d4833dc4baf401c
   languageName: node
   linkType: hard
 
@@ -9835,6 +9891,47 @@ __metadata:
   languageName: node
   linkType: hard
 
+"jupyterlab-cell-input-footer@npm:^0.3.0":
+  version: 0.3.2
+  resolution: "jupyterlab-cell-input-footer@npm:0.3.2"
+  dependencies:
+    "@jupyterlab/services": ^7.0.0
+    "@lumino/coreutils": ^2.1.2
+  checksum: e2642ca347dd4a6c402387597385d34bf4feb6b503f078a7d94a6217264f0d01bb01e723a59f2dfec4f20ff3a9cc080ac9c7c5ed463a039ba1c08c858f4425eb
+  languageName: node
+  linkType: hard
+
+"jupyterlab-diff@file:./jupyterlab-diff.tgz::locator=%40jupyterlab%2Fgit%40workspace%3A.":
+  version: 0.7.1
+  resolution: "jupyterlab-diff@file:./jupyterlab-diff.tgz::locator=%40jupyterlab%2Fgit%40workspace%3A."
+  dependencies:
+    "@codemirror/lang-python": ^6.2.1
+    "@codemirror/merge": ^6.11.0
+    "@codemirror/state": ^6.0.0
+    "@codemirror/view": ^6.38.2
+    "@jupyter/ydoc": ^3.1.0 || ^4.0.0
+    "@jupyterlab/application": ^4.0.0
+    "@jupyterlab/apputils": ^4.0.0
+    "@jupyterlab/cells": ^4.0.0
+    "@jupyterlab/codeeditor": ^4.0.0
+    "@jupyterlab/codemirror": ^4.4.7
+    "@jupyterlab/coreutils": ^6.0.0
+    "@jupyterlab/fileeditor": ^4.0.0
+    "@jupyterlab/nbformat": ^4.0.0
+    "@jupyterlab/notebook": ^4.0.0
+    "@jupyterlab/outputarea": ^4.0.0
+    "@jupyterlab/rendermime": ^4.0.0
+    "@jupyterlab/services": ^7.0.0
+    "@jupyterlab/translation": ^4.0.0
+    "@jupyterlab/ui-components": ^4.0.0
+    "@lumino/coreutils": ^2.0.0
+    "@lumino/widgets": ^2.0.0
+    codemirror: ^6.0.2
+    jupyterlab-cell-input-footer: ^0.3.0
+  checksum: faa881a60bc3f326c6ec0d5a77ee1a50b7ca563ac6a977c72ad865b37803537dbf8ac71c1fdfb292ca3efc05fd94152aec3d9e8d3cea8fa8506f56d49922674a
+  languageName: node
+  linkType: hard
+
 "katex@npm:^0.16.47":
   version: 0.16.47
   resolution: "katex@npm:0.16.47"
@@ -11707,6 +11804,24 @@ __metadata:
   dependencies:
     "@babel/runtime": "npm:^7.8.4"
   checksum: 20b6f9377d65954980fe044cfdd160de98df415b4bff38fbade67b3337efaf078308c4fed943067cd759827cc8cfeca9cb28ccda1f08333b85d6a2acbd022c27
+  languageName: node
+  linkType: hard
+
+"regexp-match-indices@npm:^1.0.2":
+  version: 1.0.2
+  resolution: "regexp-match-indices@npm:1.0.2"
+  dependencies:
+    regexp-tree: ^0.1.11
+  checksum: 8cc779f6cf8f404ead828d09970a7d4bd66bd78d43ab9eb2b5e65f2ef2ba1ed53536f5b5fa839fb90b350365fb44b6a851c7f16289afc3f37789c113ab2a7916
+  languageName: node
+  linkType: hard
+
+"regexp-tree@npm:^0.1.11":
+  version: 0.1.27
+  resolution: "regexp-tree@npm:0.1.27"
+  bin:
+    regexp-tree: bin/regexp-tree
+  checksum: 129aebb34dae22d6694ab2ac328be3f99105143737528ab072ef624d599afecbcfae1f5c96a166fa9e5f64fa1ecf30b411c4691e7924c3e11bbaf1712c260c54
   languageName: node
   linkType: hard
 
