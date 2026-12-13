@@ -29,7 +29,7 @@ import {
 import { ArrayExt, find } from '@lumino/algorithm';
 import { CommandRegistry } from '@lumino/commands';
 import { PromiseDelegate } from '@lumino/coreutils';
-import { Message } from '@lumino/messaging';
+import { Message, MessageLoop } from '@lumino/messaging';
 import { ContextMenu, DockPanel, Menu, Panel, Widget } from '@lumino/widgets';
 import * as React from 'react';
 import { CancelledError } from './cancelledError';
@@ -738,6 +738,11 @@ export function addCommands(
               translator,
               serverSettings
             });
+            if (diffWidget.isDisposed) {
+              // The tab closed during the load.
+              widget.dispose();
+              return null;
+            }
 
             diffWidget.toolbar.addItem('spacer', Toolbar.createSpacerItem());
 
@@ -785,7 +790,14 @@ export function addCommands(
                 label: trans.__('Refresh'),
                 onClick: async () => {
                   await widget.refresh();
+                  // A hidden button loses the focus.
+                  const hasFocus = refreshButton.node.contains(
+                    document.activeElement
+                  );
                   refreshButton.hide();
+                  if (hasFocus) {
+                    diffWidget.activate();
+                  }
                 },
                 tooltip: trans.__('Refresh diff widget'),
                 className: 'jp-git-diff-refresh'
@@ -805,6 +817,13 @@ export function addCommands(
             // Load the diff widget
             modelIsLoading.resolve();
             content.addWidget(widget);
+            // A panel does not pass the activation to its widgets.
+            MessageLoop.installMessageHook(content, (handler, msg) => {
+              if (msg.type === 'activate-request') {
+                widget.activate();
+              }
+              return true;
+            });
           } catch (reason) {
             console.error(reason);
             const msg = `Load Diff Model Error (${
@@ -1403,7 +1422,7 @@ export function addCommands(
           isPreview
         } as any);
 
-        if (widget) {
+        if (widget && !widget.isDisposed) {
           // The model lives as long as the widget displaying it.
           widget.disposed.connect(() => model.dispose());
 

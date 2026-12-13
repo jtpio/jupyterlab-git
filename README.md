@@ -122,6 +122,14 @@ Once installed, extension behavior can be modified via the following settings wh
 - **blockWhileCommandExecutes**: suspend JupyterLab user interaction until Git commands (e.g., `commit`, `pull`, `reset`, `revert`) finish executing. Setting this to `true` helps mitigate potential race conditions leading to data loss, conflicts, and a broken Git history. Unless running a slow network, UI suspension should not interfere with standard workflows. Setting this to `false` allows for actions to trigger multiple concurrent Git actions.
 - **cancelPullMergeConflict**: cancel pulling changes from a remote repository if there exists a merge conflict. If set to `true`, when fetching and integrating changes from a remote repository, a conflicting merge is canceled and the working tree left untouched.
 - **commitAndPush**: Whether to trigger or not a push for each commit; default is `false`.
+- **diffLayout**: the layout of the jupyterlab-diff diffs. `"split"` _(default)_ shows the original version on the left and the new version on the right; `"unified"` shows the changes in one column. The layout menu in the toolbar of a diff tab changes the layout of that tab and saves it in this setting.
+- **diffProvider**: the tool that shows the diffs of notebooks and text files. One of:
+
+  - `"nbdime"` _(default)_: the nbdime views. The notebook diff needs the nbdime Python package.
+  - `"jupyterlab-diff"`: the browser computes the diff and shows it in read-only JupyterLab editors and in a read-only notebook. The server only sends the file contents.
+
+  See [Browser diff](#browser-diff).
+
 - **disableBranchWithChanges**: disable all branch operations, such as creating a new branch or switching to a different branch, when there are changed/staged files. When set to `true`, this setting guards against overwriting and/or losing uncommitted changes.
 - **displayStatus**: display Git extension status updates in the JupyterLab status bar. If `true`, the extension displays status updates in the JupyterLab status bar, such as when pulling and pushing changes, switching branches, and polling for changes. Depending on the level of extension activity, some users may find the status updates distracting. In which case, setting this to `false` should reduce visual noise.
 - **fileClickAction**: what happens when you click or double-click a file in the Git panel file list. One of:
@@ -138,6 +146,28 @@ Once installed, extension behavior can be modified via the following settings wh
 - **refreshIfHidden**: whether to refresh even if the Git tab is hidden; default to `false` (i.e. refresh is turned off if the Git tab is hidden).
 - **refreshInterval**: number of milliseconds between polling the file system for changes. In order to ensure that the UI correctly displays the current repository status, the extension must poll the file system for changes. Longer polling times increase the likelihood that the UI does not reflect the current status; however, longer polling times also incur less performance overhead.
 - **simpleStaging**: enable a simplified concept of staging. When this setting is `true`, all files with changes are automatically staged. When we develop in JupyterLab, we often only care about what files have changed (in the broadest sense) and don't need to distinguish between "tracked" and "untracked" files. Accordingly, this setting allows us to simplify the visual presentation of changes, which is especially useful for those less acquainted with Git.
+
+#### Browser diff
+
+jupyterlab-git includes the notebook and file diffs of [jupyterlab-diff](https://github.com/jupyter-ai-contrib/jupyterlab-diff). You do not need to install the jupyterlab-diff extension. A change of `diffProvider` or `diffLayout` needs no reload: it applies to the diffs that you open after the change. The relative links and images in a notebook diff resolve against the notebook file in the working tree, not against the compared versions.
+
+With `"nbdime"`, the browser diffs are fallbacks: they show a file only when no other diff is registered for it, for example when the `@jupyterlab/git:notebook-diff` plugin is disabled, as in JupyterLite. With `"jupyterlab-diff"`, the browser diffs come first. An extension that registers its own diff keeps priority with a `rank` above 1 in `registerDiffProvider` or `registerFallbackDiffProvider`. To remove the browser diffs, disable the `@jupyterlab/git:browser-diff` plugin.
+
+Files with merge conflicts always open in the nbdime views: notebooks in the nbdime merge view (or in the text view if the `@jupyterlab/git:notebook-diff` plugin is disabled) and text files in the nbdime text view. The browser diffs cannot resolve conflicts.
+
+An installation without the nbdime Python package (for example `jupyterlab-git-core` without the `nbdime` extra, with jupyverse) should disable the `@jupyterlab/git:notebook-diff` plugin, for example with `jupyter labextension disable @jupyterlab/git:notebook-diff` or with `disabledExtensions` in `page_config.json`. Then notebook diffs use the browser diff whatever the setting is, and notebooks with merge conflicts open in the text diff, where "Mark as resolved" works. The setting `"jupyterlab-diff"` alone is not enough: notebooks with merge conflicts still open with nbdime, which fails without the Python package.
+
+To make the browser diff the default of a deployment that has nbdime, set it in `overrides.json`:
+
+```json
+{
+  "@jupyterlab/git:plugin": {
+    "diffProvider": "jupyterlab-diff"
+  }
+}
+```
+
+Limits of the browser diff: a text file with more than 500,000 characters in its two versions shows only a message, a cell whose two sources have more than 500,000 characters shows "Source changed" without a line diff, there is no text diff inside an output, a metadata change shows the names of the changed keys but not the values, and a moved cell shows as one removed cell and one added cell. For all the limits, see the [jupyterlab-diff documentation](https://github.com/jupyter-ai-contrib/jupyterlab-diff#notebook-diff-view).
 
 ### Server Settings
 

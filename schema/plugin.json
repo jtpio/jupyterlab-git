@@ -53,6 +53,38 @@
       ],
       "default": "open-on-double"
     },
+    "diffProvider": {
+      "type": "string",
+      "title": "Diff provider",
+      "description": "The tool that shows the diffs of notebooks and text files. nbdime: the nbdime views; the notebook diff needs the nbdime Python package. jupyterlab-diff: the browser computes the diff and shows it in read-only JupyterLab editors and in a read-only notebook, with the layout of the setting Diff layout. Files with merge conflicts always open in the nbdime views. Without the nbdime Python package, disable the plugin @jupyterlab/git:notebook-diff. A change applies to the diffs opened after it.",
+      "oneOf": [
+        {
+          "const": "nbdime",
+          "title": "nbdime"
+        },
+        {
+          "const": "jupyterlab-diff",
+          "title": "jupyterlab-diff"
+        }
+      ],
+      "default": "nbdime"
+    },
+    "diffLayout": {
+      "type": "string",
+      "title": "Diff layout",
+      "description": "The layout of the jupyterlab-diff diffs. Split shows the original version on the left and the new version on the right. Unified shows the changes in one column. The layout menu in the toolbar of a diff tab changes the layout of that tab and saves it in this setting. A change applies to the diffs opened after it.",
+      "oneOf": [
+        {
+          "const": "split",
+          "title": "Split"
+        },
+        {
+          "const": "unified",
+          "title": "Unified"
+        }
+      ],
+      "default": "split"
+    },
     "historyCount": {
       "type": "integer",
       "title": "History count",

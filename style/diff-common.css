@@ -99,6 +99,58 @@ button.jp-git-diff-resolve .jp-ToolbarButtonComponent-label {
   background-color: var(--jp-git-diff-added-color1);
 }
 
+/*
+ * The two versions of a diff, in the toolbar of the diff tab.
+ */
+.jp-git-diff-versions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 8px;
+  color: var(--jp-ui-font-color1);
+  font-size: var(--jp-ui-font-size1);
+  white-space: nowrap;
+}
+
+/*
+ * A fixed maximum width: the toolbar measures its items only one time.
+ */
+.jp-git-diff-versions-label {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 22ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 20px;
+}
+
+.jp-git-diff-versions-arrow {
+  flex: 0 0 auto;
+  color: var(--jp-ui-font-color2);
+}
+
+/*
+ * In the popup of a narrow toolbar, the labels shrink to the popup width.
+ */
+.jp-Toolbar-responsive-popup > .jp-git-diff-versions {
+  max-width: 100%;
+}
+
+.jp-git-BrowserDiff {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: var(--jp-layout-color0);
+}
+
+/*
+ * The diff fills the tab; an error message keeps its height.
+ */
+.jp-git-BrowserDiff > .lm-Widget:not(.jp-git-diff-error) {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
 .jp-git-diff-root .cm-merge {
   position: relative;
   white-space: pre;

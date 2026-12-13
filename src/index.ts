@@ -11,7 +11,10 @@ import {
   showErrorMessage
 } from '@jupyterlab/apputils';
 import { IEditorServices } from '@jupyterlab/codeeditor';
-import { IEditorLanguageRegistry } from '@jupyterlab/codemirror';
+import {
+  IEditorExtensionRegistry,
+  IEditorLanguageRegistry
+} from '@jupyterlab/codemirror';
 import { IChangedArgs } from '@jupyterlab/coreutils';
 import { IDocumentManager } from '@jupyterlab/docmanager';
 import { FileBrowserModel, IDefaultFileBrowser } from '@jupyterlab/filebrowser';
@@ -20,6 +23,8 @@ import { IRenderMimeRegistry } from '@jupyterlab/rendermime';
 import { ISettingRegistry } from '@jupyterlab/settingregistry';
 import { IStatusBar } from '@jupyterlab/statusbar';
 import { ITranslator, nullTranslator } from '@jupyterlab/translation';
+import { IDisposable } from '@lumino/disposable';
+import type { DiffLayout } from 'jupyterlab-diff/lib/file';
 import { gitCloneCommandPlugin } from './cloneCommand';
 import {
   addCommands,
@@ -91,6 +96,91 @@ const notebookDiffPlugin: JupyterFrontEndPlugin<void> = {
 };
 
 /**
+ * Registers the browser diff providers for notebooks and text files on the
+ * git extension.
+ *
+ * They are fallbacks, unless the settings select them.
+ */
+const browserDiffPlugin: JupyterFrontEndPlugin<void> = {
+  id: '@jupyterlab/git:browser-diff',
+  description:
+    'Registers the diff providers for notebooks and text files that compute the diff in the browser with jupyterlab-diff.',
+  requires: [
+    IGitExtension,
+    IRenderMimeRegistry,
+    IEditorServices,
+    IEditorExtensionRegistry,
+    IEditorLanguageRegistry,
+    ISettingRegistry
+  ],
+  autoStart: true,
+  activate: async (
+    app: JupyterFrontEnd,
+    gitExtension: IGitExtension,
+    renderMime: IRenderMimeRegistry,
+    editorServices: IEditorServices,
+    editorExtensions: IEditorExtensionRegistry,
+    languages: IEditorLanguageRegistry,
+    settingRegistry: ISettingRegistry
+  ): Promise<void> => {
+    // The main plugin reports a failure to load the settings.
+    const settings = await settingRegistry.load(plugin.id).catch(() => null);
+    let registrations: IDisposable[] = [];
+    let rank = 0;
+
+    const factory =
+      (kind: 'notebook' | 'text'): Git.Diff.Factory =>
+      async options => {
+        const { createBrowserDiff } = await import(
+          './components/diff/BrowserDiff'
+        );
+        return createBrowserDiff({
+          ...options,
+          kind,
+          renderMime,
+          editorServices,
+          editorExtensions,
+          languages,
+          contents: app.serviceManager.contents,
+          diffLayout:
+            (settings?.composite['diffLayout'] as DiffLayout) ?? 'split',
+          onLayoutChange: layout => {
+            settings
+              ?.set('diffLayout', layout)
+              .catch(reason => console.error(reason));
+          }
+        });
+      };
+
+    const update = (): void => {
+      // Rank -1 is a fallback for when no other provider shows a file, for
+      // example in JupyterLite. Rank 1 comes before the default rank 0.
+      const newRank =
+        settings?.composite['diffProvider'] === 'jupyterlab-diff' ? 1 : -1;
+      if (newRank === rank) {
+        return;
+      }
+      rank = newRank;
+      registrations.forEach(registration => registration.dispose());
+      // The nbdime providers show the conflicts.
+      const options = { rank, supportsConflicts: false };
+      registrations = [
+        gitExtension.registerDiffProvider(
+          'JupyterLabDiff',
+          ['.ipynb'],
+          factory('notebook'),
+          options
+        ),
+        gitExtension.registerFallbackDiffProvider(factory('text'), options)
+      ];
+    };
+
+    settings?.changed.connect(update);
+    update();
+  }
+};
+
+/**
  * Registers the image diff provider on the git extension.
  */
 const imageDiffPlugin: JupyterFrontEndPlugin<void> = {
@@ -147,6 +237,7 @@ export default [
   plugin,
   gitCloneCommandPlugin,
   notebookDiffPlugin,
+  browserDiffPlugin,
   imageDiffPlugin,
   plainTextDiffPlugin
 ];
