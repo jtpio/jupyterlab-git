@@ -607,25 +607,32 @@ export interface IGitExtension extends IDisposable {
   /**
    * Register a new diff provider for specified file extensions
    *
+   * @param name Provider name
    * @param fileExtensions File extension list
    * @param factory Callback to use for the provided file extensions
+   * @param options Provider options
+   * @returns A disposable that removes the provider
    */
   registerDiffProvider(
     name: string,
     fileExtensions: string[],
-    factory: Git.Diff.Factory
-  ): void;
+    factory: Git.Diff.Factory,
+    options?: Git.Diff.IProviderOptions
+  ): IDisposable;
 
   /**
-   * Register a fallback diff provider used for any text file that does not
-   * have an extension-specific provider registered.
-   *
-   * Only one fallback provider can be registered at a time; subsequent
-   * calls replace the previous fallback.
+   * Register a diff provider for the text files without a provider for their
+   * extension. The provider with the highest rank shows a file; for the same
+   * rank, the last registered provider shows it.
    *
    * @param factory Callback to use for text files without a specific provider
+   * @param options Provider options
+   * @returns A disposable that removes the provider
    */
-  registerFallbackDiffProvider(factory: Git.Diff.Factory): void;
+  registerFallbackDiffProvider(
+    factory: Git.Diff.Factory,
+    options?: Git.Diff.IProviderOptions
+  ): IDisposable;
 
   /**
    * Move files from the "staged" to the "unstaged" area.
@@ -806,6 +813,26 @@ export namespace Git {
      * will be displayed.
      */
     export type Factory = (options: IFactoryOptions) => Promise<IDiffWidget>;
+
+    /**
+     * Diff provider options
+     */
+    export interface IProviderOptions {
+      /**
+       * Rank of the provider, 0 by default.
+       *
+       * The provider with the highest rank shows a file. For the same rank,
+       * the last registered provider shows it.
+       */
+      rank?: number;
+      /**
+       * Whether the provider can show and resolve a merge conflict.
+       *
+       * Defaults to true. If false, another provider shows the files with
+       * conflicts.
+       */
+      supportsConflicts?: boolean;
+    }
 
     /**
      * Content and its context for diff

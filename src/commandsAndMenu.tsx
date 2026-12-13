@@ -678,7 +678,11 @@ export function addCommands(
         model.filename
       );
 
-      const buildDiffWidget = getDiffProvider(fullPath, isText);
+      const buildDiffWidget = getDiffProvider(
+        fullPath,
+        isText,
+        model.hasConflict
+      );
 
       if (buildDiffWidget) {
         const id = `git-diff-${fullPath}-${model.reference.label}-${model.challenger.label}`;

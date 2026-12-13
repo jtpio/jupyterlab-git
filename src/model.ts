@@ -4,6 +4,7 @@ import { DocumentRegistry } from '@jupyterlab/docregistry';
 import { ServerConnection } from '@jupyterlab/services';
 import { ISettingRegistry } from '@jupyterlab/settingregistry';
 import { JSONExt, JSONObject, ReadonlyJSONObject } from '@lumino/coreutils';
+import { DisposableDelegate, IDisposable } from '@lumino/disposable';
 import { Poll } from '@lumino/polling';
 import { ISignal, Signal } from '@lumino/signaling';
 import { AUTH_ERROR_MESSAGES, requestAPI } from './git';
@@ -13,43 +14,67 @@ import { decodeStage } from './utils';
 
 // Default refresh interval (in milliseconds) for polling the current Git status (NOTE: this value should be the same value as in the plugin settings schema):
 const DEFAULT_REFRESH_INTERVAL = 3000; // ms
-// Available diff providers
-const DIFF_PROVIDERS: {
-  [key: string]: { name: string; factory: Git.Diff.Factory };
-} = {};
+/**
+ * A registered diff provider
+ */
+interface IDiffProvider {
+  name: string;
+  factory: Git.Diff.Factory;
+  rank: number;
+  supportsConflicts: boolean;
+}
 
-// Fallback diff provider for text files without a specific provider
-const FALLBACK_DIFF_PROVIDER: { factory: Git.Diff.Factory | null } = {
-  factory: null
-};
+// Available diff providers by file extension, in registration order
+const DIFF_PROVIDERS: { [key: string]: IDiffProvider[] } = {};
+
+// Fallback diff providers for text files without a specific provider
+const FALLBACK_DIFF_PROVIDERS: IDiffProvider[] = [];
+
+/**
+ * Select the provider with the highest rank; for the same rank, the last
+ * registered one.
+ */
+function selectProvider(
+  providers: IDiffProvider[],
+  hasConflict?: boolean
+): IDiffProvider | undefined {
+  let selected: IDiffProvider | undefined;
+  for (const provider of providers) {
+    if (hasConflict && !provider.supportsConflicts) {
+      continue;
+    }
+    if (!selected || provider.rank >= selected.rank) {
+      selected = provider;
+    }
+  }
+  return selected;
+}
 
 /**
  * Get the diff provider for a filename
  *
  * The lookup first tries to find a provider registered for the filename's
- * extension. If none is registered and `isText` is true, the fallback diff
+ * extension. If none is registered and `isText` is true, a fallback diff
  * provider is returned (if one has been registered).
  *
  * @param filename Filename to look for
  * @param isText Whether the file is a text file. When true and no
- *   extension-specific provider matches, the fallback provider (if any)
+ *   extension-specific provider matches, a fallback provider (if any)
  *   is returned.
+ * @param hasConflict Whether to ignore the providers without conflict support
  * @returns The diff provider callback or undefined
  */
 export function getDiffProvider(
   filename: string,
-  isText?: boolean
+  isText?: boolean,
+  hasConflict?: boolean
 ): Git.Diff.Factory | undefined {
-  const factory =
-    DIFF_PROVIDERS[PathExt.extname(filename)?.toLocaleLowerCase() ?? '']
-      ?.factory;
-  if (factory) {
-    return factory;
-  }
-  if (isText && FALLBACK_DIFF_PROVIDER.factory) {
-    return FALLBACK_DIFF_PROVIDER.factory;
-  }
-  return undefined;
+  const providers =
+    DIFF_PROVIDERS[PathExt.extname(filename)?.toLocaleLowerCase() ?? ''] ?? [];
+  return (
+    selectProvider(providers, hasConflict) ??
+    (isText ? selectProvider(FALLBACK_DIFF_PROVIDERS, hasConflict) : undefined)
+  )?.factory;
 }
 
 /**
@@ -2068,30 +2093,64 @@ export class GitExtension implements IGitExtension {
   /**
    * Register a new diff provider for specified file extensions
    *
+   * @param name Provider name
    * @param fileExtensions File extension list
    * @param factory Callback to use for the provided file extensions
+   * @param options Provider options
+   * @returns A disposable that removes the provider
    */
   registerDiffProvider(
     name: string,
     fileExtensions: string[],
-    factory: Git.Diff.Factory
-  ): void {
+    factory: Git.Diff.Factory,
+    options: Git.Diff.IProviderOptions = {}
+  ): IDisposable {
+    const provider: IDiffProvider = {
+      name,
+      factory,
+      rank: options.rank ?? 0,
+      supportsConflicts: options.supportsConflicts ?? true
+    };
     fileExtensions.forEach(extension => {
-      DIFF_PROVIDERS[extension] = { name, factory };
+      (DIFF_PROVIDERS[extension] ??= []).push(provider);
+    });
+    return new DisposableDelegate(() => {
+      fileExtensions.forEach(extension => {
+        const providers = DIFF_PROVIDERS[extension];
+        const index = providers.indexOf(provider);
+        if (index !== -1) {
+          providers.splice(index, 1);
+        }
+      });
     });
   }
 
   /**
-   * Register a fallback diff provider used for any text file that does not
-   * have an extension-specific provider registered.
-   *
-   * Only one fallback provider can be registered at a time; subsequent
-   * calls replace the previous fallback.
+   * Register a diff provider for the text files without a provider for their
+   * extension. The provider with the highest rank shows a file; for the same
+   * rank, the last registered provider shows it.
    *
    * @param factory Callback to use for text files without a specific provider
+   * @param options Provider options
+   * @returns A disposable that removes the provider
    */
-  registerFallbackDiffProvider(factory: Git.Diff.Factory): void {
-    FALLBACK_DIFF_PROVIDER.factory = factory;
+  registerFallbackDiffProvider(
+    factory: Git.Diff.Factory,
+    options: Git.Diff.IProviderOptions = {}
+  ): IDisposable {
+    const provider: IDiffProvider = {
+      name: 'Fallback',
+      factory,
+      rank: options.rank ?? 0,
+      supportsConflicts: options.supportsConflicts ?? true
+    };
+    FALLBACK_DIFF_PROVIDERS.push(provider);
+    return new DisposableDelegate(() => {
+      const index = FALLBACK_DIFF_PROVIDERS.indexOf(provider);
+      if (index !== -1) {
+        FALLBACK_DIFF_PROVIDERS.splice(index, 1);
+      }
+    });
   }
 
   /**

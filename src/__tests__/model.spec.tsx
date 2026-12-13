@@ -1,7 +1,8 @@
 import { testEmission } from '@jupyterlab/testutils';
+import { IDisposable } from '@lumino/disposable';
 import 'jest';
 import * as git from '../git';
-import { GitExtension } from '../model';
+import { getDiffProvider, GitExtension } from '../model';
 import { Git, IGitExtension } from '../tokens';
 import {
   defaultMockedResponses,
@@ -681,6 +682,175 @@ describe('IGitExtension', () => {
 
       spy.mockReset();
       spy.mockRestore();
+    });
+  });
+
+  describe('#registerDiffProvider', () => {
+    const first = jest.fn();
+    const second = jest.fn();
+    let registrations: IDisposable[];
+
+    function register(
+      name: string,
+      extensions: string[],
+      factory: Git.Diff.Factory,
+      options?: Git.Diff.IProviderOptions
+    ): IDisposable {
+      const registration = model.registerDiffProvider(
+        name,
+        extensions,
+        factory,
+        options
+      );
+      registrations.push(registration);
+      return registration;
+    }
+
+    beforeEach(() => {
+      registrations = [];
+    });
+
+    afterEach(() => {
+      registrations.forEach(registration => registration.dispose());
+    });
+
+    it('should use the last registered provider', () => {
+      register('first', ['.test'], first);
+      register('second', ['.test'], second);
+
+      expect(getDiffProvider('file.test')).toBe(second);
+    });
+
+    it('should use the provider with the highest rank', () => {
+      register('first', ['.test'], first, { rank: 1 });
+      register('second', ['.test'], second);
+      expect(getDiffProvider('file.test')).toBe(first);
+
+      const third = jest.fn();
+      register('third', ['.test'], third, { rank: -1 });
+      expect(getDiffProvider('file.test')).toBe(first);
+
+      registrations[0].dispose();
+      expect(getDiffProvider('file.test')).toBe(second);
+      registrations[1].dispose();
+      expect(getDiffProvider('file.test')).toBe(third);
+    });
+
+    it('should restore the previous provider on disposal', () => {
+      register('first', ['.test'], first);
+      const secondRegistration = register(
+        'second',
+        ['.test', '.other'],
+        second
+      );
+
+      secondRegistration.dispose();
+      expect(getDiffProvider('file.test')).toBe(first);
+      expect(getDiffProvider('file.other')).toBeUndefined();
+
+      registrations[0].dispose();
+      expect(getDiffProvider('file.test')).toBeUndefined();
+    });
+
+    it('should skip a provider without conflict support for a conflict', () => {
+      register('first', ['.test'], first);
+      register('second', ['.test'], second, {
+        rank: 1,
+        supportsConflicts: false
+      });
+
+      expect(getDiffProvider('file.test', false, false)).toBe(second);
+      expect(getDiffProvider('file.test', false, true)).toBe(first);
+    });
+
+    it('should use the fallback provider for a conflict in a text file', () => {
+      const fallback = jest.fn();
+      registrations.push(model.registerFallbackDiffProvider(fallback));
+      register('second', ['.test'], second, { supportsConflicts: false });
+
+      expect(getDiffProvider('file.test', true, true)).toBe(fallback);
+      expect(getDiffProvider('file.test', false, true)).toBeUndefined();
+    });
+  });
+
+  describe('#registerFallbackDiffProvider', () => {
+    const first = jest.fn();
+    const second = jest.fn();
+    let registrations: IDisposable[];
+
+    function register(
+      factory: Git.Diff.Factory,
+      options?: Git.Diff.IProviderOptions
+    ): IDisposable {
+      const registration = model.registerFallbackDiffProvider(factory, options);
+      registrations.push(registration);
+      return registration;
+    }
+
+    beforeEach(() => {
+      registrations = [];
+    });
+
+    afterEach(() => {
+      registrations.forEach(registration => registration.dispose());
+    });
+
+    it('should have the rank 0 by default', () => {
+      register(first, { rank: -1 });
+      register(second);
+      register(jest.fn(), { rank: -1 });
+
+      expect(getDiffProvider('file.txt', true)).toBe(second);
+    });
+
+    it('should use the provider with the highest rank', () => {
+      register(first, { rank: 1 });
+      register(second);
+
+      expect(getDiffProvider('file.txt', true)).toBe(first);
+    });
+
+    it('should use the last registered provider for the same rank', () => {
+      register(first);
+      register(second);
+
+      expect(getDiffProvider('file.txt', true)).toBe(second);
+    });
+
+    it('should remove the provider on disposal', () => {
+      register(first);
+      const registration = register(second, { rank: 1 });
+
+      registration.dispose();
+      expect(getDiffProvider('file.txt', true)).toBe(first);
+
+      registrations[0].dispose();
+      expect(getDiffProvider('file.txt', true)).toBeUndefined();
+    });
+
+    it('should skip a provider without conflict support for a conflict', () => {
+      register(first);
+      register(second, { rank: 1, supportsConflicts: false });
+
+      expect(getDiffProvider('file.txt', true, false)).toBe(second);
+      expect(getDiffProvider('file.txt', true, true)).toBe(first);
+    });
+
+    it('should prefer a provider of the file extension', () => {
+      const provider = jest.fn();
+      registrations.push(
+        model.registerDiffProvider('test', ['.test'], provider, { rank: -1 })
+      );
+      register(first, { rank: 1 });
+
+      expect(getDiffProvider('file.test', true)).toBe(provider);
+    });
+
+    it('should not use a fallback provider for a file that is not text', () => {
+      register(first);
+
+      expect(getDiffProvider('file.bin', false)).toBeUndefined();
+      expect(getDiffProvider('file.bin')).toBeUndefined();
     });
   });
 });
